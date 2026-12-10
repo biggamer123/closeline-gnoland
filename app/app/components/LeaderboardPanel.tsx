@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { leaderboard, realmUrl, stats, type PlayerJSON } from "@/lib/gno";
+import { leaderboard, realmUrl, type PlayerJSON } from "@/lib/gno";
 
-type Stats = Awaited<ReturnType<typeof stats>>;
 const short = (w: string) => `${w.slice(0, 6)}…${w.slice(-4)}`;
 const usd = (units: number) => `${units < 0 ? "−" : "+"}$${Math.abs(units / 1e6).toFixed(2)}`;
 
@@ -13,18 +12,13 @@ const usd = (units: number) => `${units < 0 ? "−" : "+"}$${Math.abs(units / 1e
  */
 export function LeaderboardPanel({ me }: { me: string | null }) {
   const [rows, setRows] = useState<PlayerJSON[] | null>(null);
-  const [s, setS] = useState<Stats | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     const load = () =>
-      Promise.all([leaderboard(50), stats()])
-        .then(([r, st]) => {
-          if (cancelled) return;
-          setRows(r);
-          setS(st);
-        })
+      leaderboard(50)
+        .then((r) => !cancelled && setRows(r))
         .catch((e) => !cancelled && setError(String(e)));
     load();
     const id = setInterval(load, 60_000);
@@ -48,21 +42,6 @@ export function LeaderboardPanel({ me }: { me: string | null }) {
         </a>
         ). House wallets (the bot that opens and balances markets) are left out.
       </p>
-      {s && (
-        <div className="mb-4 grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
-          {[
-            ["Players", s.players],
-            ["Trades", s.trades],
-            ["Volume", `$${(s.volume / 1e6).toFixed(0)}`],
-            ["Markets settled", `${s.markets - s.open}`],
-          ].map(([label, value]) => (
-            <div key={label as string} className="rounded-xl bg-surface-2 px-3 py-2">
-              <div className="text-xs text-muted">{label}</div>
-              <div className="font-display text-lg font-semibold">{value}</div>
-            </div>
-          ))}
-        </div>
-      )}
       {myRank >= 0 && (
         <p className="mb-3 text-sm">
           You&apos;re <span className="font-medium">#{myRank + 1}</span> of {rows.length}.

@@ -11,7 +11,7 @@ import { AssetBadge } from "./AssetBadge";
 type View = "trade" | "vol" | "protect" | "launch" | "leaders" | "receipts";
 
 import { INK, PAPER, BLUE, CORAL, GREEN, SUN, LILAC, reducedMotion, useInView, Reveal, Mark, ScrollWords, useTween } from "./IntroKit";
-import { Compare, GnotLive, Numbers, Objections, ProblemStory, ProofLive, Sources, useLive, type PickMarket } from "./GnotSections";
+import { Compare, GnotLive, Numbers, Objections, ProblemStory, Sources, useLive, type PickMarket } from "./GnotSections";
 
 // ---------------------------------------------------------------- hero
 
@@ -598,7 +598,6 @@ export function Intro({ onOpenApp, onPick }: { onOpenApp: (v?: View) => void; on
       </section>
 
       <Compare />
-      <ProofLive live={live} onOpenApp={onOpenApp} />
 
       {/* Ways in */}
       <section data-tone="dark" className="mx-auto max-w-6xl px-5 pb-10 pt-24">

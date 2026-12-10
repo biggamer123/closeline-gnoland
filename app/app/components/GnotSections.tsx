@@ -2,7 +2,7 @@
 
 // The long part of the intro, built around GNOT, Gno.land's own token: GNOT live with its
 // open markets, the problem told plainly (a perp against a ticket), dated numbers, how
-// Closeline compares, live proof from the realm, objections answered, and every source.
+// Closeline compares, objections answered, and every source.
 // Every figure has a date and a source; the live ones are read from the realm, the price
 // log, CoinGecko and the Closeline bot.
 
@@ -316,7 +316,7 @@ export function Numbers({ live }: { live: Live }) {
     { n: <CountUp to={(live.cg?.marketCap ?? STATIC.marketCap) / 1e6} decimals={1} prefix="$" suffix="M" />, label: "GNOT's market cap. Closeline turns its price into $1 tickets anyone can trade from a browser.", src: <Source s={SRC.coingecko} live={live.cg != null} /> },
     { n: <CountUp to={9} />, label: "assets, GNOT first: Bitcoin, SOL, JUP, gold, EUR/USD, the S&P 500, tokenized Nvidia and a pre-IPO OpenAI token.", src: <Source s={SRC.realm} date="" live /> },
     { n: <CountUp to={90} suffix="s" />, label: "after a settlement window closes, anyone can call Settle. The realm pays every holder in that same transaction.", src: <Source s={SRC.realm} date="" /> },
-    { n: <CountUp to={live.kept || 0} />, label: "prices kept so far in Closeline's public price log, every one checked by the realm as it landed.", src: <Source s={SRC.feed} date="" live /> },
+    { n: <CountUp to={1} prefix="$" />, label: "paid per winning ticket, by the realm, in the settle transaction. The most you can lose is what you paid.", src: <Source s={SRC.realm} date="" /> },
   ];
   return (
     <section id="numbers" data-tone="dark" className="mx-auto max-w-6xl scroll-mt-24 px-5 pb-10 pt-24 md:pt-32">
@@ -377,54 +377,6 @@ export function Compare() {
               ))}
             </tbody>
           </table>
-        </div>
-      </Reveal>
-    </section>
-  );
-}
-
-// ---------------------------------------------------------------- live proof
-
-export function ProofLive({ live, onOpenApp }: { live: Live; onOpenApp: (v?: "receipts" | "leaders") => void }) {
-  const held = live.open.reduce((s, m) => s + m.sets, 0) / 1e6;
-  const tiles: [string, ReactNode, string][] = [
-    ["Held for winners", usd(held, 0), "test dollars locked in open pools, one per winning ticket"],
-    ["Open markets", String(live.stats?.open ?? live.open.length), "price ladders and volatility strikes"],
-    ["Settled by the realm", String(live.stats ? live.stats.markets - live.stats.open : 0), "markets, each with a receipt"],
-    ["Prices in the log", live.kept.toLocaleString("en-US"), "kept after the realm's checks"],
-    ["Players", String(live.stats?.players ?? 0), "addresses that have traded"],
-    ["Volume", usd((live.stats?.volume ?? 0) / 1e6, 0), "traded so far"],
-  ];
-  return (
-    <section id="proof" data-tone="light" className="mx-auto max-w-6xl scroll-mt-24 px-5 pb-10 pt-24 md:pt-32">
-      <Heading kicker="Live from the realm" light>
-        Every promise, on-chain and readable. Check it yourself.
-      </Heading>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {tiles.map(([k, v, sub], i) => (
-          <Reveal key={k} delay={(i % 3) * 90}>
-            <div className="rounded-[22px] bg-white p-5" style={{ color: INK }}>
-              <div className="text-sm text-[#6a7a8c]">{k}</div>
-              <div className="font-display mt-1 text-4xl font-semibold">{v}</div>
-              <div className="mt-1 text-xs text-[#6a7a8c]">{sub}</div>
-            </div>
-          </Reveal>
-        ))}
-      </div>
-      <Reveal className="mt-6">
-        <div className="flex flex-wrap justify-center gap-3 text-sm">
-          {[
-            ["The realm on gnoweb", realmUrl()],
-            ["The price log", feedUrl()],
-            ["How settlement works", realmUrl("how")],
-          ].map(([label, href]) => (
-            <a key={label} href={href} target="_blank" rel="noreferrer" className="rounded-full border border-[#c9d3e2] bg-white px-4 py-2 hover:border-[#8a9ab0]" style={{ color: INK }}>
-              {label} ↗
-            </a>
-          ))}
-          <button onClick={() => onOpenApp("receipts")} className="rounded-full px-4 py-2 text-white" style={{ background: INK }}>
-            Verify a receipt
-          </button>
         </div>
       </Reveal>
     </section>

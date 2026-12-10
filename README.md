@@ -44,7 +44,6 @@ Before the app, a long page makes the case with numbers, each with a date and a 
 - **The problem, told plainly:** one day of GNOT, a 10x perp against a Closeline ticket.
 - **The numbers:** GNOT's volatility, trading activity and supply, and the hackathon's builds.
 - **How it compares:** perps, event markets and listed options.
-- **Live from the realm:** money held for winners, open and settled markets, prices in the log.
 - **Objections answered**, then **every source**.
 
 ## What you can do
