@@ -4,7 +4,8 @@
 
 | | |
 |---|---|
-| **Try it** | _app link once deployed_ (Gno.land testnet `onyx-1`, test money, no sign-up). Live on `onyx-1` since 10 December 2026. |
+| **Try it** | https://closeline-gnoland.vercel.app (Gno.land testnet `onyx-1`, test money, no sign-up). Live since 10 December 2026. |
+| **Bot API** | https://closeline-gnoland-bot-production.up.railway.app/health (reporter, rounds, settlement, test GNOT for new players) |
 | **The realm** | [`gno.land/r/g1cme0uz73ppf59x8ndfzys94z4aqg5fv20j7lc7/closeline`](https://onyx.testnets.gno.land/r/g1cme0uz73ppf59x8ndfzys94z4aqg5fv20j7lc7/closeline) |
 | **Price log** | [`gno.land/r/g1cme0uz73ppf59x8ndfzys94z4aqg5fv20j7lc7/feed`](https://onyx.testnets.gno.land/r/g1cme0uz73ppf59x8ndfzys94z4aqg5fv20j7lc7/feed) |
 | **pm-AMM package** | [`gno.land/p/g1cme0uz73ppf59x8ndfzys94z4aqg5fv20j7lc7/pmamm`](https://onyx.testnets.gno.land/p/g1cme0uz73ppf59x8ndfzys94z4aqg5fv20j7lc7/pmamm) |
