@@ -49,11 +49,13 @@ export default function TradePage() {
     } catch {}
     requestAnimationFrame(() => document.getElementById("app")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   }, []);
+  // Every visit opens at the top of the intro, including returning visitors and reloads
+  // (the browser would otherwise restore the last scroll position). A link with a #hash
+  // still goes to that section.
   useEffect(() => {
     try {
-      const q = window.location.search;
-      if (window.location.hash || q.includes("intro")) return;
-      if (localStorage.getItem("closeline:introSeen") === "1" || q.length > 1) document.getElementById("app")?.scrollIntoView({ block: "start" });
+      if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+      if (!window.location.hash) window.scrollTo(0, 0);
     } catch {}
   }, []);
   const [hintsOff, setHintsOff] = useState(true);
