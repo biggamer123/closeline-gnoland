@@ -1,0 +1,12 @@
+# Never upload secrets or local data to Vercel
+keys/
+data/
+.env
+.env.*
+**/.env.local
+node_modules/
+**/.next/
+.claude/
+gno/
+bot/
+scripts/
