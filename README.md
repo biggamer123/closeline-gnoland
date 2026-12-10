@@ -195,6 +195,8 @@ npm run dev -w @closeline/app
 
 Keys live in `keys/` (git-ignored); on a server set `ADMIN_MNEMONIC`, `REPORTER_MNEMONIC`, `KEEPER_MNEMONIC` and `GAS_MNEMONIC` instead. `PYTH_API_KEY` (Pyth Pro) is optional.
 
+**Hosting.** The bot runs on Railway with `NETWORK=onyx`, `DATA_DIR=/data` (a volume) and the keys above. Start it with `node bot/scripts/run-bot.cjs` directly (`RAILPACK_START_CMD`), not `npm start`: npm turns the stop signal of a redeploy into an error exit, which Railway reports as a crash. The app runs on Vercel with root directory `app` and the `NEXT_PUBLIC_*` settings in `app/README.md`; redeploy it with `vercel deploy --prod` from the repo root.
+
 ## Licence
 
 MIT, see [LICENSE](LICENSE).
