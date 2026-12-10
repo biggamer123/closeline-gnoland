@@ -1,0 +1,14 @@
+{
+  "name": "@closeline/bot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "commonjs",
+  "description": "Reports prices to the Gno price log, opens Closeline rounds, keeps pools near fair and calls Settle.",
+  "dependencies": {
+    "@closeline/shared": "*",
+    "@gnolang/gno-js-client": "*",
+    "@gnolang/tm2-js-client": "*",
+    "@solana/web3.js": "^1.99.0",
+    "dotenv": "^18.0.10"
+  }
+}

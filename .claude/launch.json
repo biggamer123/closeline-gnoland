@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "closeline-app",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "-w", "@closeline/app", "--", "--port", "3100"],
+      "port": 3100
+    }
+  ]
+}

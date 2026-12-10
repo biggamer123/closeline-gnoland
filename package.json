@@ -1,0 +1,15 @@
+{
+  "name": "closeline-gnoland",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Closeline on Gno.land: yes/no price and volatility tickets on a pm-AMM, settled by the realm itself.",
+  "workspaces": ["shared", "bot", "app"],
+  "scripts": {
+    "test": "node --test \"shared/test/*.test.js\" && npm run test:gno",
+    "test:gno": "cd gno && gno test ./p/pmamm/ ./r/feed/ ./r/closeline/",
+    "bot": "node bot/scripts/run-bot.cjs",
+    "start": "node bot/scripts/run-bot.cjs"
+  },
+  "engines": { "node": ">=20" },
+  "license": "MIT"
+}

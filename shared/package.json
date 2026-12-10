@@ -1,0 +1,13 @@
+{
+  "name": "@closeline/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "commonjs",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./amm": "./amm.js",
+    "./rule": "./rule.js"
+  },
+  "description": "Pricing, assets, the pm-AMM maths and the settlement rule, shared by the bot and the app (the same maths the Gno realm runs)."
+}
