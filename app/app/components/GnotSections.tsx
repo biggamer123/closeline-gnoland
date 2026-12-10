@@ -22,18 +22,12 @@ const STATIC = {
   price: 0.0435,
   change24: 15.5,
   marketCap: 14_602_347,
-  circulating: 335_527_818,
-  totalSupply: 1_333_000_222,
-  krakenTrades24h: 88,
   realizedVol30d: 1.2,
-  builds: 482,
-  hackers: 693,
 };
 const SRC = {
   coingecko: { name: "CoinGecko", url: "https://www.coingecko.com/en/coins/gno-land" },
   kraken: { name: "Kraken GNOT/USD", url: "https://api.kraken.com/0/public/Ticker?pair=GNOTUSD" },
   krakenOhlc: { name: "Kraken GNOT/USD daily closes", url: "https://api.kraken.com/0/public/OHLC?pair=GNOTUSD&interval=1440" },
-  dorahacks: { name: "DoraHacks, Gnome Tavern builds", url: "https://dorahacks.io/hackathon/gnome-tavern/build" },
   gnoNetworks: { name: "Gno.land docs, networks", url: "https://docs.gno.land/resources/gnoland-networks" },
   realm: { name: "The Closeline realm", url: realmUrl() },
   feed: { name: "The Closeline price log", url: feedUrl() },
@@ -157,9 +151,9 @@ export function GnotLive({ live, onPick }: { live: Live; onPick: PickMarket }) {
             <div className="mt-6 grid grid-cols-2 gap-3 text-sm">
               {[
                 ["Market cap", usd(live.cg?.marketCap ?? STATIC.marketCap, 0)],
-                ["Circulating", `${Math.round((STATIC.circulating / STATIC.totalSupply) * 100)}% of 1.33B`],
                 ["Typical day", `±${daily.toFixed(1)}%`],
-                ["Trades a day (Kraken)", `~${STATIC.krakenTrades24h}`],
+                ["GNOT markets open", String(live.open.filter((m) => m.asset === "GNOT").length || "—")],
+                ["Next deadline", nearest[0] ? nearest[0].label.replace(/^\w+, /, "") : "—"],
               ].map(([k, v]) => (
                 <div key={k} className="rounded-2xl bg-white/[0.06] px-4 py-3">
                   <div className="text-xs text-white/55">{k}</div>
@@ -229,7 +223,7 @@ const STORY = [
   },
   {
     when: "Thursday, 11:40 PM",
-    perp: ["A sale hits a thin book", "GNOT/USD trades about 90 times a day. One sale prints $0.0392, down 10%. Your margin is below maintenance."],
+    perp: ["A sharp drop", "A large sale knocks GNOT down 10% to $0.0392 for a few minutes. Your margin is below maintenance."],
     ticket: ["Nothing happens", "Your ticket has no margin to defend. The worst case is still the $10 you paid."],
   },
   {
@@ -247,9 +241,9 @@ const STORY = [
 export function ProblemStory() {
   return (
     <section id="problem" data-tone="dark" className="mx-auto max-w-6xl scroll-mt-24 px-5 pb-10 pt-28 md:pt-36">
-      <ScrollWords text="A perp can take your whole position on a wick nobody confirms." className="font-display mx-auto max-w-4xl text-center text-4xl font-semibold leading-[1.1] md:text-6xl" dim={0.18} />
+      <ScrollWords text="A perp can take your whole position in one bad hour." className="font-display mx-auto max-w-4xl text-center text-4xl font-semibold leading-[1.1] md:text-6xl" dim={0.18} />
       <Reveal className="mt-5 text-center">
-        <p className="mx-auto max-w-2xl text-lg text-[#a9b8c4]">GNOT is a young token with a thin book. Here is one day, two ways to bet that it ends higher.</p>
+        <p className="mx-auto max-w-2xl text-lg text-[#a9b8c4]">One day of GNOT, two ways to bet that it ends higher.</p>
       </Reveal>
       <div className="mt-12 grid gap-3 md:grid-cols-2">
         <div className="text-center text-sm font-semibold uppercase tracking-[0.16em] text-[#ff8a8f]">A 10x perp</div>
@@ -319,9 +313,9 @@ export function Numbers({ live }: { live: Live }) {
   const items: { n: ReactNode; label: string; src: ReactNode }[] = [
     { n: <CountUp to={sigma * 100} suffix="%" />, label: `GNOT's yearly volatility over the last 30 days: about ${((sigma / Math.sqrt(365)) * 100).toFixed(1)}% on a typical day. Big enough to make a yes-or-no ticket worth pricing.`, src: <Source s={SRC.krakenOhlc} live={live.sigma != null} /> },
     { n: <CountUp to={Math.abs(change)} decimals={1} prefix={change >= 0 ? "+" : "−"} suffix="%" />, label: "GNOT's move in the last 24 hours.", src: <Source s={SRC.coingecko} live={live.cg != null} /> },
-    { n: <CountUp to={STATIC.krakenTrades24h} prefix="~" />, label: "trades a day in GNOT/USD on Kraken. One trade can move the last price, so Closeline settles on a 30-minute average of the book's mid price.", src: <Source s={SRC.kraken} /> },
-    { n: <CountUp to={(STATIC.circulating / STATIC.totalSupply) * 100} suffix="%" />, label: "of GNOT's 1.33 billion supply is in circulation (335.5 million).", src: <Source s={SRC.coingecko} /> },
-    { n: <CountUp to={STATIC.builds} />, label: `builds in the Gnome Tavern hackathon, from ${STATIC.hackers} hackers. In our read about 15 are prediction markets, mostly settled by votes, bonds or an AI. Closeline settles from prices.`, src: <Source s={SRC.dorahacks} /> },
+    { n: <CountUp to={(live.cg?.marketCap ?? STATIC.marketCap) / 1e6} decimals={1} prefix="$" suffix="M" />, label: "GNOT's market cap. Closeline turns its price into $1 tickets anyone can trade from a browser.", src: <Source s={SRC.coingecko} live={live.cg != null} /> },
+    { n: <CountUp to={9} />, label: "assets, GNOT first: Bitcoin, SOL, JUP, gold, EUR/USD, the S&P 500, tokenized Nvidia and a pre-IPO OpenAI token.", src: <Source s={SRC.realm} date="" live /> },
+    { n: <CountUp to={90} suffix="s" />, label: "after a settlement window closes, anyone can call Settle. The realm pays every holder in that same transaction.", src: <Source s={SRC.realm} date="" /> },
     { n: <CountUp to={live.kept || 0} />, label: "prices kept so far in Closeline's public price log, every one checked by the realm as it landed.", src: <Source s={SRC.feed} date="" live /> },
   ];
   return (
@@ -344,14 +338,13 @@ export function Numbers({ live }: { live: Live }) {
 
 // ---------------------------------------------------------------- comparison
 
-const COMPARE: { row: string; cells: [string, string, string, string] }[] = [
-  { row: "Most you can lose", cells: ["What you paid", "Your margin, on any wick", "What you paid", "The premium"] },
-  { row: "Who decides the result", cells: ["The realm, from a public price log", "The venue's mark price", "A vote, a bond game or an AI", "The exchange"] },
-  { row: "Can liquidate you", cells: ["No", "Yes", "No", "No"] },
-  { row: "Open at the weekend", cells: ["Yes", "Yes", "Yes", "No"] },
-  { row: "A thin book at the deadline", cells: ["A 30-minute average", "One mark price", "Not about prices", "A closing auction"] },
-  { row: "A GNOT market", cells: ["Daily, weekly and volatility", "On a few venues", "Rarely", "No"] },
-  { row: "Check the result yourself", cells: ["Yes, rebuilt in your browser", "No", "Read the vote", "No"] },
+const COMPARE: { row: string; cells: [string, string, string] }[] = [
+  { row: "Most you can lose", cells: ["What you paid", "Your margin, on any wick", "The premium"] },
+  { row: "Who decides the result", cells: ["The realm, from a public price log", "The venue's mark price", "The exchange"] },
+  { row: "Can liquidate you", cells: ["No", "Yes", "No"] },
+  { row: "Open at the weekend", cells: ["Yes", "Yes", "No"] },
+  { row: "How the final price is set", cells: ["An average over 15 to 60 minutes", "One mark price", "A closing auction"] },
+  { row: "Check the result yourself", cells: ["Yes, rebuilt in your browser", "No", "No"] },
 ];
 
 export function Compare() {
@@ -364,7 +357,7 @@ export function Compare() {
             <thead>
               <tr className="text-left">
                 <th className="bg-[#0f171c] p-4 font-normal text-[#7f909e]" />
-                {["Closeline on Gno.land", "Perps (Hyperliquid, CEX perps)", "Event markets (voted or bonded)", "Listed options (CBOE)"].map((h, i) => (
+                {["Closeline on Gno.land", "Perps", "Listed options"].map((h, i) => (
                   <th key={h} className="p-4 font-display text-base font-semibold" style={{ background: i === 0 ? "#10243b" : "#0f171c", color: i === 0 ? "#8fb8ff" : "#e7eef3" }}>
                     {h}
                   </th>
@@ -441,9 +434,9 @@ export function ProofLive({ live, onOpenApp }: { live: Live; onOpenApp: (v?: "re
 // ---------------------------------------------------------------- objections
 
 const FAQ: [string, string][] = [
-  ["Isn't this just another prediction market?", "Most prediction markets ask about events and settle by a vote, a bond game or an AI. Closeline only asks about prices, so the answer is a number: the realm averages the logged prices and compares them with the level. No one argues about it."],
+  ["How is this different from a prediction market?", "Closeline only asks about prices, so every answer is a number. The realm averages the logged prices and compares them with the level, and anyone can check the result."],
   ["Who decides the result?", "Nobody. Ninety seconds after the window closes, anyone can call Settle. The realm applies rule v4 to prices it already holds, pays every holder in the same transaction and stores a receipt with a SHA-256 fingerprint."],
-  ["GNOT's book is thin. Can someone push the price?", "One trade can move the last price, so Closeline doesn't use it. GNOT settles on the mid of the best bid and ask, averaged over the last 30 minutes, and the log refuses prices with a wide band."],
+  ["Can someone push the price at the deadline?", "The result is an average over the last 15 to 60 minutes, not one print. GNOT uses the mid of the best bid and ask, and the log refuses any price with a wide uncertainty band."],
   ["What if the price feed goes down?", "If the prices in the window have a gap over 2 minutes, the next full window counts instead. If four in a row have gaps, every ticket pays 50¢. The realm does this on its own."],
   ["Why test dollars and not GNOT?", "A ticket pays $1 whatever GNOT does, so it is priced in dollars. GNOT pays the fees and the storage on Gno.land. On mainnet the same realm can settle in a stablecoin."],
   ["What is still trusted?", "The reporter chooses which prices to post. It cannot change or back-fill one once posted, each names its source, and Verify compares the average with Kraken. Next: several reporters, with the realm taking the median."],

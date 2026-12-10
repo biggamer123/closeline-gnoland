@@ -21,9 +21,9 @@
 
 const ASSETS = [
   {
-    // Gno.land's own token, the headline market. Kraken lists GNOT/USD (checked 2026-12-10:
-    // 0.07% spread, about 90 trades a day), so the mid of the best bid and ask is used: with
-    // few trades, the last trade can be minutes old while the book is current.
+    // Gno.land's own token, the headline market. Kraken lists GNOT/USD (checked 2026-12-10,
+    // 0.07% spread). The mid of the best bid and ask is used: the book is always current,
+    // while the last trade can be minutes old.
     id: "GNOT",
     name: "Gno.land (GNOT)",
     short: "GNOT",

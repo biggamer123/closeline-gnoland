@@ -144,7 +144,7 @@ at three strikes around the expected σ (calmer, usual, wilder). The model only 
 | NVDAx (tokenized Nvidia) | Jupiter | B | none (home market closes) |
 | OpenAI (PreStocks pre-IPO token) | Jupiter | C | weekly |
 
-GNOT is the headline market: the longest ladders (7 levels weekly, 5 daily), daily and weekly volatility strikes, and the first thing the app shows. It trades on Kraken about 90 times a day, so the reporter posts the mid of the best bid and ask rather than the last trade, and settlement averages it over 30 minutes.
+GNOT is the headline market: the longest ladders (7 levels weekly, 5 daily), daily and weekly volatility strikes, and the first thing the app shows. The reporter posts the mid of Kraken's best bid and ask for GNOT/USD, and settlement averages it over 30 minutes.
 
 Assets whose market closes at night or at weekends get their volatility bets as Big move and Stays calm bundles instead.
 
