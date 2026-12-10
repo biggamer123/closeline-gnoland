@@ -65,7 +65,11 @@ function explain(e) {
   const msg = e?.log || e?.message || String(e);
   // Realm panics come back as long VM logs; keep the useful line.
   const m = /closeline: [^\n"]+|feed: [^\n"]+/.exec(msg);
-  return m ? m[0] : msg.split("\n")[0].slice(0, 300);
+  if (m) return m[0];
+  // gnokey-style errors start with a "--= Error =--" banner; the reason is on the "Data:" line.
+  const lines = msg.split("\n").map((l) => l.trim()).filter((l) => l && !/^--=.*=--$/.test(l));
+  const data = lines.find((l) => l.startsWith("Data:")) || lines[0] || msg;
+  return data.replace(/^Data:\s*/, "").slice(0, 300);
 }
 
 /**
