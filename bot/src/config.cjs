@@ -33,7 +33,10 @@ module.exports = {
   CHAIN_ID: NET.chainId,
   WEB: NET.web,
   NS,
-  REALM: `gno.land/r/${NS}/closeline`,
+  // v2: every order carries a signed price and the realm refuses trades on a stale pool.
+  REALM: `gno.land/r/${NS}/closeline2`,
+  // v1 markets keep settling until the last one is done; nothing new opens there.
+  LEGACY_REALMS: [`gno.land/r/${NS}/closeline`],
   FEED: `gno.land/r/${NS}/feed`,
   mnemonic,
   // On a server, point DATA_DIR at a persistent volume (chance history lives here).

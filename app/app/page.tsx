@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as amm from "@closeline/shared/amm";
 import { useBurnerWallet } from "@/lib/useBurnerWallet";
 import { fetchTickets, groupRounds, type Ticket } from "@/lib/markets";
-import { explainTx } from "@/lib/burner";
+import { explainTx, fetchQuote, quoteArgs } from "@/lib/burner";
 import { market as fetchMarket, positions as fetchPositions, realmUrl, txUrl, type PositionJSON } from "@/lib/gno";
 import { AssetBadge } from "./components/AssetBadge";
 import { BigChart } from "./components/BigChart";
@@ -143,7 +143,8 @@ export default function TradePage() {
       const units = Math.floor(amountNum * 1e6);
       const q = amm.quoteBuy(fresh, ammSide(side), units, nowS() + 5);
       const before = side === "above" ? amm.chance(fresh, nowS()) : 1 - amm.chance(fresh, nowS());
-      const res = await wallet.call("Buy", [ticket.id, ammSide(side), units, amm.minOut(q, 100)]);
+      const signed = await fetchQuote(ticket.assetId);
+      const res = await wallet.call("Buy", [ticket.id, ammSide(side), units, amm.minOut(q, 100), ...quoteArgs(signed)]);
       const after = side === "above" ? q.chanceAfter : 1 - q.chanceAfter;
       setNotice({ kind: "ok", text: `Bought ${(Number(res.value) / 1e6 || q.out / 1e6).toFixed(2)} tickets. Your trade moved the chance from ${pct(before)} to ${pct(after)}.`, tx: res.hash });
       wallet.refresh();
@@ -163,7 +164,8 @@ export default function TradePage() {
     try {
       const fresh = await fetchMarket(t.id);
       const q = amm.quoteSell(fresh, ammSide(s), raw, nowS() + 5);
-      const res = await wallet.call("Sell", [t.id, ammSide(s), raw, amm.minOut(q, 100)]);
+      const signed = await fetchQuote(t.assetId);
+      const res = await wallet.call("Sell", [t.id, ammSide(s), raw, amm.minOut(q, 100), ...quoteArgs(signed)]);
       setNotice({ kind: "ok", text: `Cashed out ${(raw / 1e6).toFixed(2)} tickets for $${(Number(res.value) / 1e6 || q.out / 1e6).toFixed(2)}.`, tx: res.hash });
       wallet.refresh();
       await load();

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import * as amm from "@closeline/shared/amm";
 import type { Ticket } from "@/lib/markets";
-import type { CallResult } from "@/lib/burner";
+import { fetchQuote, quoteArgs, type CallResult } from "@/lib/burner";
 import { latestPrices } from "@/lib/gno";
 import { MAX_TRADE_USD, bigMove, dailySwingPct, staysCalm, typicalMove, volRule, yearsBetween } from "@/lib/pricing";
 import { AssetBadge } from "./AssetBadge";
@@ -108,7 +108,8 @@ export function VolatilityPanel({
         `${plan.legA[0].id}:${plan.legA[1]}:${plan.cost.a}:${amm.minOut(amm.quoteBuy(plan.legA[0].m, plan.legA[1], plan.cost.a, plan.at), 150)}`,
         `${plan.legB[0].id}:${plan.legB[1]}:${plan.cost.b}:${amm.minOut(amm.quoteBuy(plan.legB[0].m, plan.legB[1], plan.cost.b, plan.at), 150)}`,
       ];
-      const res = await call("BuyBundle", [legs.join(","), style === "big" ? "big-move" : "stays-calm"], 90_000_000);
+      const signed = await fetchQuote(plan.legA[0].assetId);
+      const res = await call("BuyBundle", [legs.join(","), style === "big" ? "big-move" : "stays-calm", ...quoteArgs(signed)], 90_000_000);
       onNotice({ kind: "ok", text: `${style === "big" ? "Big move" : "Stays calm"} bought in one transaction: ${(plan.tickets / 1e6).toFixed(2)} tickets on each side for $${(plan.cost.total / 1e6).toFixed(2)}.`, tx: res.hash });
       await reload();
     } catch (e) {

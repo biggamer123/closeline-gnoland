@@ -5,13 +5,14 @@
 import { GnoJSONRPCProvider } from "@gnolang/gno-js-client";
 
 export const NS = "g1cme0uz73ppf59x8ndfzys94z4aqg5fv20j7lc7";
-export const REALM = `gno.land/r/${NS}/closeline`;
+// v2: every order carries a signed price (see gno/r/closeline2/quote.gno).
+export const REALM = `gno.land/r/${NS}/closeline2`;
 export const FEED = `gno.land/r/${NS}/feed`;
 export const RPC = process.env.NEXT_PUBLIC_GNO_RPC || "https://rpc.onyx.testnets.gno.land:443";
 export const CHAIN_ID = process.env.NEXT_PUBLIC_GNO_CHAIN_ID || "onyx-1";
 /** gnoweb, where anyone can read the realms' pages. */
 export const GNOWEB = process.env.NEXT_PUBLIC_GNOWEB || "https://onyx.testnets.gno.land";
-export const realmUrl = (path = "") => `${GNOWEB}/r/${NS}/closeline${path ? `:${path}` : ""}`;
+export const realmUrl = (path = "") => `${GNOWEB}/r/${NS}/closeline2${path ? `:${path}` : ""}`;
 export const feedUrl = (path = "") => `${GNOWEB}/r/${NS}/feed${path ? `:${path}` : ""}`;
 /** The block explorer page of a transaction. */
 export const txUrl = (hash: string) => `https://gnoscan.io/transactions/details?txhash=${encodeURIComponent(hash)}&chainId=${CHAIN_ID}`;

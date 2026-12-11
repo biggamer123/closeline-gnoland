@@ -6,7 +6,7 @@
   "workspaces": ["shared", "bot", "app"],
   "scripts": {
     "test": "node --test \"shared/test/*.test.js\" && npm run test:gno",
-    "test:gno": "cd gno && gno test ./p/pmamm/ ./r/feed/ ./r/closeline/",
+    "test:gno": "cd gno && gno test ./p/pmamm/ ./r/feed/ ./r/closeline/ ./r/closeline2/",
     "bot": "node bot/scripts/run-bot.cjs",
     "start": "node bot/scripts/run-bot.cjs"
   },

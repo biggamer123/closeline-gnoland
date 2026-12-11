@@ -40,9 +40,10 @@ async function keeperTick(openMarkets, log, nowMs = Date.now()) {
     const a = S.getAsset(m.asset);
     const p = prices[a.id];
     if (!p || p.error || !S.priceUsable(p, a.tier, nowS).ok) continue;
-    const sigma = S.sigmaNow(a, await sigmaOf(a), nowMs);
+    // The market's own volatility, so the keeper aims at the same fair chance the realm checks.
+    const sigma = m.sigmaBps > 0 ? m.sigmaBps / 10_000 : S.sigmaNow(a, await sigmaOf(a), nowMs);
     // Fair chance at the deadline; the window average makes the result a little less uncertain.
-    const fair = S.fairChance({ price: p.emaPrice || p.price, level: m.level / 1e8, sigma, years: S.yearsBetween(nowMs, m.deadline * 1000) });
+    const fair = S.fairChance({ price: p.price, level: m.level / 1e8, sigma, years: S.yearsBetween(nowMs, m.deadline * 1000) });
     const target = Math.min(LIMITS.maxPrice, Math.max(LIMITS.minPrice, fair));
     const pool = amm.chance(m, nowS);
     if (Math.abs(pool - target) <= LIMITS.driftPoints) continue;
@@ -52,7 +53,8 @@ async function keeperTick(openMarkets, log, nowMs = Date.now()) {
     if (amount < 10_000) continue;
     const q = amm.quoteBuy(m, side, amount, nowS + 5);
     try {
-      await call("keeper", REALM, "Buy", [m.id, side, amount, amm.minOut(q)], { gasWanted: 25_000_000, maxDepositUgnot: 2_000_000 });
+      // House wallets are exempt from the signed-price lock: the keeper is what lifts it.
+      await call("keeper", REALM, "Buy", [m.id, side, amount, amm.minOut(q), 0, 0, ""], { gasWanted: 25_000_000, maxDepositUgnot: 2_000_000 });
       spent.push({ t: nowMs, usd: amount / amm.ONE });
       trades++;
       log(`keeper: #${m.id} ${m.asset} ≥ ${m.level / 1e8} was ${(pool * 100).toFixed(1)}%, fair ${(target * 100).toFixed(1)}%: bought $${(amount / amm.ONE).toFixed(2)} ${side.toUpperCase()}`);

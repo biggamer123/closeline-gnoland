@@ -23,10 +23,15 @@ const isoDay = (ms) => {
   return `${p.y}-${String(p.m).padStart(2, "0")}-${String(p.d).padStart(2, "0")}`;
 };
 
+// A round that would close soon after opening isn't worth its storage deposit: take the next.
+const MIN_ROUND_HOURS = { weekly: 20, daily: 3 };
+
 function deadlineFor(asset, kind, now) {
-  if (kind === "weekly") return S.nextWeeklyDeadline(now);
-  if (kind === "daily") return S.nextDailyDeadline(now, { weekdaysOnly: asset.homeMarket === "US_EQUITY" });
-  throw new Error(`unknown round kind ${kind}`);
+  const next = (t) =>
+    kind === "weekly" ? S.nextWeeklyDeadline(t) : kind === "daily" ? S.nextDailyDeadline(t, { weekdaysOnly: asset.homeMarket === "US_EQUITY" }) : null;
+  if (!next(now)) throw new Error(`unknown round kind ${kind}`);
+  const d = next(now);
+  return d - now < MIN_ROUND_HOURS[kind] * 3600e3 ? next(d) : d;
 }
 
 async function priceAndVol(a, now) {

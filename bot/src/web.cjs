@@ -7,10 +7,12 @@
 //   GET  /launch/preview?asset=[&deadlineMs=]
 //   POST /launch                { asset, level, deadlineMs } → opens that market
 //   POST /gas                   { address } → a little test GNOT for a new player's fees
+//   GET  /price?asset=          a fresh price signed for an order (see src/signer.cjs)
 
 const http = require("node:http");
 const history = require("./history.cjs");
 const { preview, launch } = require("./launch.cjs");
+const signer = require("./signer.cjs");
 const { send, balanceUgnot, explain } = require("./gno.cjs");
 
 // The endpoint is public: small grants and an hourly cap keep the gas wallet from being drained.
@@ -49,6 +51,13 @@ function startWeb({ port, state, log }) {
         if (url.pathname === "/health") {
           const ok = Date.now() - state.lastTickOk < 5 * 60_000;
           return send_(res, ok ? 200 : 503, { ok, lastTickOk: new Date(state.lastTickOk).toISOString(), open: state.markets.length });
+        }
+        if (url.pathname === "/price" && req.method === "GET") {
+          try {
+            return send_(res, 200, await signer.quote(String(url.searchParams.get("asset") || "").toUpperCase()));
+          } catch (e) {
+            return send_(res, 503, { error: e.message });
+          }
         }
         let m = /^\/history\/(\d+)$/.exec(url.pathname);
         if (m) return send_(res, 200, history.read(m[1]) || []);

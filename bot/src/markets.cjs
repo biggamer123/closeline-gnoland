@@ -2,13 +2,13 @@
 
 // Closeline markets as the realm reports them (MarketsJSON), plus small helpers.
 
-const { realm } = require("./gno.cjs");
+const { evalJSON, REALM } = require("./gno.cjs");
 
 /** Markets not yet settled (including ones past their deadline, waiting for Settle). */
-const listOpen = () => realm('MarketsJSON("open", 0)');
+const listOpen = (pkg = REALM) => evalJSON(pkg, 'MarketsJSON("open", 0)');
 
 /** Every market whose deadline is at or after `sinceSecs`. */
-const listSince = (sinceSecs) => realm(`MarketsJSON("all", ${Math.floor(sinceSecs)})`);
+const listSince = (sinceSecs, pkg = REALM) => evalJSON(pkg, `MarketsJSON("all", ${Math.floor(sinceSecs)})`);
 
 /** Markets that settle together: same kind, asset, deadline and rule. */
 const groupKey = (m) => `${m.kind}|${m.asset}|${m.deadline}|${m.windowSecs}|${m.start}|${m.bucketSecs}`;

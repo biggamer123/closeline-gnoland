@@ -20,17 +20,21 @@ const { keeperTick } = require("../src/keeper.cjs");
 const { startWeb } = require("../src/web.cjs");
 const history = require("../src/history.cjs");
 const { addressOf, balanceUgnot } = require("../src/gno.cjs");
-const { PORT, NETWORK, REALM } = require("../src/config.cjs");
+const { PORT, NETWORK, REALM, LEGACY_REALMS } = require("../src/config.cjs");
 
 const MIN_ADMIN_GNOT = 15; // stop opening markets below this (each locks about 1 GNOT of storage)
 const log = (...a) => console.log(new Date().toISOString().slice(0, 19).replace("T", " "), ...a);
 
 let markets = [];
+let legacy = new Map(); // v1 realm -> its markets still waiting to settle
 let lastTickOk = 0;
 
 async function refresh() {
   markets = await listOpen();
+  for (const pkg of LEGACY_REALMS) legacy.set(pkg, await listOpen(pkg).catch(() => legacy.get(pkg) || []));
 }
+
+const allOpen = () => [markets, ...legacy.values()].flat();
 
 async function openRounds(now) {
   const admin = await addressOf("admin");
@@ -107,12 +111,13 @@ const loop = (name, everyMs, fn, firstDelayMs = 0) => {
   if (PORT) startWeb({ port: PORT, state, log });
 
   loop("prices", 10_000, async () => {
-    await reportTick(markets, log);
+    await reportTick(allOpen(), log); // v1 markets still need their settlement prices
   });
   loop("main", 20_000, async () => {
     await refresh();
     history.record(markets);
-    const n = await settleTick(markets, log, { realm: REALM });
+    let n = await settleTick(markets, log, { realm: REALM });
+    for (const [pkg, ms] of legacy) n += await settleTick(ms, log, { realm: pkg });
     if (n) await refresh();
     lastTickOk = Date.now();
   });

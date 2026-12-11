@@ -76,7 +76,7 @@ export function explainTx(e: unknown): string {
   const msg = e instanceof Error ? e.message : typeof e === "string" ? e : JSON.stringify(e);
   const m = /closeline: [^\n"\\]+|feed: [^\n"\\]+/.exec(msg);
   if (m) return m[0].replace(/^closeline: /, "");
-  if (/insufficient funds|insufficient coins/i.test(msg)) return "Not enough test GNOT for the fee. Wait a moment for a top-up and try again.";
+  if (/insufficient funds|insufficient coins|InsufficientFunds/i.test(msg)) return "Not enough test GNOT for the fee. Wait a moment for a top-up and try again.";
   return msg.split("\n")[0].slice(0, 200);
 }
 
@@ -88,7 +88,7 @@ const decodeReturn = (b64?: string | null) => {
 };
 
 /** Call a crossing function of the Closeline realm. */
-export async function callRealm(w: GnoWallet, fn: string, args: (string | number)[], gasWanted = 60_000_000): Promise<CallResult> {
+export async function callRealm(w: GnoWallet, fn: string, args: (string | number)[], gasWanted = 30_000_000): Promise<CallResult> {
   const res = (await w.callMethod(
     REALM,
     fn,
@@ -106,3 +106,26 @@ export async function callRealm(w: GnoWallet, fn: string, args: (string | number
   if (err) throw new Error(res.deliver_tx?.ResponseBase?.Log || res.check_tx?.ResponseBase?.Log || "transaction failed");
   return { hash: res.hash || "", value: decodeReturn(res.deliver_tx?.ResponseBase?.Data) };
 }
+
+export interface Quote {
+  asset: string;
+  price: number;
+  priceE8: number;
+  publishTime: number;
+  sig: string;
+  source: string;
+}
+
+/**
+ * The asset's price, signed by the Closeline bot seconds ago. Every order carries one: the
+ * realm checks it and refuses a trade that would profit from a pool lagging the market.
+ */
+export async function fetchQuote(asset: string): Promise<Quote> {
+  const r = await fetch(`${BOT_URL}/price?asset=${encodeURIComponent(asset)}`, { cache: "no-store" });
+  const b = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(b.error ? `Prices unavailable right now: ${b.error}` : "Prices unavailable right now. Try again in a minute.");
+  return b as Quote;
+}
+
+/** The three order arguments a signed quote adds: price ×1e8, publish time, signature. */
+export const quoteArgs = (q: Quote) => [q.priceE8, q.publishTime, q.sig];
