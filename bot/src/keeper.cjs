@@ -1,7 +1,7 @@
 "use strict";
 
 // The keeper keeps each price pool near its fair chance, so new traders don't walk into
-// stale prices. It trades only when a pool is more than 3 points from fair, buys the cheap
+// stale prices. It trades only when a pool is more than 5 points from fair (at most 6 times an hour), buys the cheap
 // side just far enough to reach fair (sized with the same pm-AMM maths the realm runs),
 // and has hard limits: $25 a trade, $150 an hour, never in the last 10 minutes of trading,
 // never toward prices under 2% or over 98%. Its wallet is a house wallet, so it is left out
@@ -14,7 +14,8 @@ const { latestPrices } = require("./feeds/prices.cjs");
 const { sigmaFor } = require("./feeds/vol.cjs");
 const { call, REALM, explain } = require("./gno.cjs");
 
-const LIMITS = { driftPoints: 0.03, maxTradeUsd: 25, maxPerHourUsd: 150, quietSecs: 600, minPrice: 0.02, maxPrice: 0.98 };
+// Every keeper trade costs gas (about 0.025 GNOT), so it acts only on clear drifts, a few times an hour.
+const LIMITS = { driftPoints: 0.05, maxTradeUsd: 25, maxPerHourUsd: 150, maxTradesPerHour: 6, quietSecs: 600, minPrice: 0.02, maxPrice: 0.98 };
 const spent = []; // [{ t, usd }]
 const sigmaCache = new Map(); // asset -> { sigma, at }
 
@@ -35,7 +36,7 @@ async function keeperTick(openMarkets, log, nowMs = Date.now()) {
   let trades = 0;
   for (const m of live) {
     const hourSpend = spent.filter((s) => s.t > nowMs - 3600e3).reduce((t, s) => t + s.usd, 0);
-    if (hourSpend >= LIMITS.maxPerHourUsd) break;
+    if (hourSpend >= LIMITS.maxPerHourUsd || spent.filter((s) => s.t > nowMs - 3600e3).length >= LIMITS.maxTradesPerHour) break;
     const a = S.getAsset(m.asset);
     const p = prices[a.id];
     if (!p || p.error || !S.priceUsable(p, a.tier, nowS).ok) continue;
@@ -51,7 +52,7 @@ async function keeperTick(openMarkets, log, nowMs = Date.now()) {
     if (amount < 10_000) continue;
     const q = amm.quoteBuy(m, side, amount, nowS + 5);
     try {
-      await call("keeper", REALM, "Buy", [m.id, side, amount, amm.minOut(q)]);
+      await call("keeper", REALM, "Buy", [m.id, side, amount, amm.minOut(q)], { gasWanted: 25_000_000, maxDepositUgnot: 2_000_000 });
       spent.push({ t: nowMs, usd: amount / amm.ONE });
       trades++;
       log(`keeper: #${m.id} ${m.asset} ≥ ${m.level / 1e8} was ${(pool * 100).toFixed(1)}%, fair ${(target * 100).toFixed(1)}%: bought $${(amount / amm.ONE).toFixed(2)} ${side.toUpperCase()}`);

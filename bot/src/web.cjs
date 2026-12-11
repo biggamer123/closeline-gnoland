@@ -14,7 +14,7 @@ const { preview, launch } = require("./launch.cjs");
 const { send, balanceUgnot, explain } = require("./gno.cjs");
 
 // The endpoint is public: small grants and an hourly cap keep the gas wallet from being drained.
-const GAS = { grantUgnot: 3_000_000, onlyBelowUgnot: 1_000_000, perHour: 20 };
+const GAS = { grantUgnot: 2_000_000, onlyBelowUgnot: 500_000, perHour: 10 };
 const granted = new Map(); // address -> time
 let hourStart = Date.now();
 let grantsThisHour = 0;

@@ -3,8 +3,10 @@
 // The reporter: reads prices off-chain and posts them to the Gno price log (r/.../feed).
 // It posts often only when a market needs it, to keep gas and storage low:
 //   every 20 s   an asset with a settlement window open (or a later window, while unsettled)
-//   every 40 s   in the 5 minutes before a volatility market's hourly boundary
-//   every 5 min  otherwise, so the log's latest price stays useful to other realms
+//   every 90 s   in the 5 minutes before a volatility market's hourly boundary
+//   every 30 min otherwise, so the log's latest price stays useful to other realms
+// Each post's gas limit is sized to its batch (about 1M plus 4M per price on onyx-1), because
+// gas fees are paid on the limit, not on what is used.
 // Only fresh prices (≤ 40 s old) with a tight enough band are sent; the realm checks again.
 
 const S = require("@closeline/shared");
@@ -12,8 +14,8 @@ const { latestPrices } = require("./feeds/prices.cjs");
 const { call, FEED, explain } = require("./gno.cjs");
 
 const HOT_SECS = 20;
-const WARM_SECS = 40;
-const IDLE_SECS = 300;
+const WARM_SECS = 90;
+const IDLE_SECS = 1800;
 const MAX_AGE_SECS = 40;
 
 const last = new Map(); // asset id -> { atMs, publishTime }
@@ -58,16 +60,8 @@ async function reportTick(markets, log, nowMs = Date.now()) {
   }
   if (!entries.length) return null;
   try {
-    // Appending to a price chunk is cheap; starting a new six-hour chunk for several assets
-    // costs more. Gas fees are paid on the limit, so try a low limit first and raise it once.
-    const batch = [entries.map((e) => e.line).join(";")];
-    let res;
-    try {
-      res = await call("reporter", FEED, "Post", batch, { gasWanted: 25_000_000, maxDepositUgnot: 5_000_000 });
-    } catch (e) {
-      if (!/exceeds tx's gas wanted|out of gas/i.test(explain(e))) throw e;
-      res = await call("reporter", FEED, "Post", batch, { gasWanted: 120_000_000, maxDepositUgnot: 10_000_000 });
-    }
+    const gasWanted = 6_000_000 + 4_500_000 * entries.length;
+    const res = await call("reporter", FEED, "Post", [entries.map((e) => e.line).join(";")], { gasWanted, maxDepositUgnot: 5_000_000 });
     for (const e of entries) last.set(e.id, { atMs: nowMs, publishTime: e.pub });
     if (/skipped/.test(res.value)) log(`prices: ${res.value}`);
     return res.value;

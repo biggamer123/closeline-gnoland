@@ -112,7 +112,7 @@ const loop = (name, everyMs, fn, firstDelayMs = 0) => {
   loop("main", 20_000, async () => {
     await refresh();
     history.record(markets);
-    const n = await settleTick(markets, log);
+    const n = await settleTick(markets, log, { realm: REALM });
     if (n) await refresh();
     lastTickOk = Date.now();
   });

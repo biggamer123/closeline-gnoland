@@ -150,8 +150,8 @@ async function openPlanned(planned, open, log) {
     try {
       const res =
         p.kind === "vol"
-          ? await call("admin", REALM, "OpenVol", [p.asset, p.strikeBps, p.start, p.deadline, p.bucketSecs, p.avgSecs, p.priceBps, p.seed, p.round, p.label, p.sigmaBps, p.sigmaSource])
-          : await call("admin", REALM, "OpenAbove", [p.asset, p.levelE8, p.deadline, p.windowSecs, p.priceBps, p.seed, p.round, p.label, p.sigmaBps, p.sigmaSource]);
+          ? await call("admin", REALM, "OpenVol", [p.asset, p.strikeBps, p.start, p.deadline, p.bucketSecs, p.avgSecs, p.priceBps, p.seed, p.round, p.label, p.sigmaBps, p.sigmaSource], { gasWanted: 30_000_000 })
+          : await call("admin", REALM, "OpenAbove", [p.asset, p.levelE8, p.deadline, p.windowSecs, p.priceBps, p.seed, p.round, p.label, p.sigmaBps, p.sigmaSource], { gasWanted: 30_000_000 });
       const id = Number(res.value);
       out.opened.push({ ...p, id });
       open.push({ ...p, id, level: p.levelE8, status: "open" });
