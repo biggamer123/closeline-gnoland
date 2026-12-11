@@ -6,7 +6,7 @@
 |---|---|
 | **Try it** | https://closeline-gnoland.vercel.app (Gno.land testnet `onyx-1`, test money, no sign-up). Live since 10 December 2026. |
 | **Bot API** | https://closeline-gnoland-bot-production.up.railway.app/health (reporter, rounds, settlement, test GNOT for new players) |
-| **The realm** | [`gno.land/r/g1cme0uz73ppf59x8ndfzys94z4aqg5fv20j7lc7/closeline`](https://onyx.testnets.gno.land/r/g1cme0uz73ppf59x8ndfzys94z4aqg5fv20j7lc7/closeline) |
+| **The realm** | [`gno.land/r/g1cme0uz73ppf59x8ndfzys94z4aqg5fv20j7lc7/closeline2`](https://onyx.testnets.gno.land/r/g1cme0uz73ppf59x8ndfzys94z4aqg5fv20j7lc7/closeline2) (v2; [v1](https://onyx.testnets.gno.land/r/g1cme0uz73ppf59x8ndfzys94z4aqg5fv20j7lc7/closeline) settles its last markets) |
 | **Price log** | [`gno.land/r/g1cme0uz73ppf59x8ndfzys94z4aqg5fv20j7lc7/feed`](https://onyx.testnets.gno.land/r/g1cme0uz73ppf59x8ndfzys94z4aqg5fv20j7lc7/feed) |
 | **pm-AMM package** | [`gno.land/p/g1cme0uz73ppf59x8ndfzys94z4aqg5fv20j7lc7/pmamm`](https://onyx.testnets.gno.land/p/g1cme0uz73ppf59x8ndfzys94z4aqg5fv20j7lc7/pmamm) |
 | **Code** | https://github.com/biggamer123/closeline-gnoland |
@@ -64,7 +64,9 @@ The app makes a test wallet for you in the browser, the bot sends it a little te
 ```
 gno/p/pmamm        the pm-AMM maths: curve, swaps, liquidity decay, pricing models (pure, importable)
 gno/r/feed         the price log: reporters post prices, the realm checks and keeps them, anyone reads them
-gno/r/closeline    the test dollar (GRC20), markets, trading, bundles, settlement, receipts, leaderboard, gnoweb pages
+gno/r/closeline2   v2 markets: the test dollar (GRC20), markets, trading with signed prices and the stale-pool lock,
+                   bundles, settlement, receipts, leaderboard, gnoweb pages
+gno/r/closeline    v1 markets (no new rounds; its last markets settle by 18 December)
 shared/            JavaScript mirror of the pm-AMM and of the settlement rule (for quotes and Verify), pricing, assets
 bot/               Node service: reports prices, opens rounds, calls Settle, keeps pools near fair, small web API
 app/               Next.js site with a burner wallet; reads the realms directly
@@ -92,6 +94,16 @@ Prices are packed into 15 bytes each, in one chunk per asset per six hours, to k
 | `Render(path)` | read-only | gnoweb pages: markets, `:m/7`, `:r/3`, `:leaderboard`, `:how` |
 
 The admin can mint house test dollars, mark house wallets and pause trading. It cannot change a price, a result or anyone's tickets.
+
+## Signed prices and the stale-pool lock (v2)
+
+A pool's price only moves when someone trades. After the asset moves, a pool can lag the market until the keeper re-prices it, and a fast trader could buy the side that is now too cheap. In v2 **every order carries the asset's price, signed seconds earlier** by a price signer the admin registered (the bot's ed25519 key, served at `GET /price?asset=`). Before filling, the realm:
+
+1. checks the signature and that the price is at most 90 seconds old;
+2. works out the fair chance at that price (the same lognormal model the market opened with);
+3. if the pool is more than 5 points from fair, **refuses the one trade that would profit from the gap**: buying the side that is too cheap, or selling the side that is too dear. Every other trade fills, and the trader's own `minOut` range still applies.
+
+House wallets (the keeper) are exempt, since they are what re-prices the pool. A missing, stale, future or forged price is refused (`Buy(id, side, amount, minOut, priceE8, publishTime, sig)`). The signed message is `closeline-price|<chain id>|<asset>|<price×1e8>|<publish time>`, so a quote can't be replayed on another chain. Prices only go on-chain with orders and during settlement windows, so the reporter no longer has to post constantly.
 
 ## Settlement rule (version 4, run by the realm)
 
@@ -170,7 +182,8 @@ Assets whose market closes at night or at weekends get their volatility bets as 
   - the price log refuses stale, future, duplicate and wide-band prices, and only reporters can post;
   - a full market: trades, solvency (every ticket backed, the realm holds every dollar it owes), no trading in the window, no settling early, settlement, payouts, receipt, leaderboard;
   - a gap moves settlement to the next window; four gaps make it void and every ticket pays 50¢;
-  - a volatility market settles on realized volatility; a bundle with a bad leg buys nothing.
+  - a volatility market settles on realized volatility; a bundle with a bad leg buys nothing;
+  - v2: orders with no, stale, future or forged prices are refused; a stale pool refuses the cheap side but fills the other; once the keeper re-prices it, both sides trade.
 - **JavaScript** (`node --test shared/test/`): the JS pm-AMM matches the realm's maths and the SDK, the JS rule matches the realm's (including the receipt text byte for byte), pricing and schedules.
 
 ## Running it yourself
