@@ -18,7 +18,7 @@ import { MoreToDo, TabBar, type View } from "./components/AppTabs";
 import { ModelVsPool } from "./components/ModelVsPool";
 import { LiveQuote } from "./components/LiveQuote";
 import { Intro } from "./components/Intro";
-import { MAX_TRADE_USD, dailySwingPct, settlementRule, volRule } from "@/lib/pricing";
+import { MAX_TRADE_USD, dayMove, settlementRule, volPeriod, volRule } from "@/lib/pricing";
 
 type Side = "above" | "below";
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
@@ -26,8 +26,8 @@ const cents = (x: number) => `${Math.round(x * 100)}¢`;
 const nowS = () => Math.floor(Date.now() / 1000);
 const ammSide = (s: Side) => (s === "above" ? "yes" : "no");
 
-/** "BTC ≥ 95,000" or "BTC swings ≥ 60%/yr". */
-const shortName = (t: Ticket) => (t.kind === "vol" ? `${t.short} swings ≥ ${t.strikePct}%` : `${t.short} ≥ ${t.level}`);
+/** "BTC ≥ 95,000" or "BTC swings ≥ 3.7%/day". */
+const shortName = (t: Ticket) => (t.kind === "vol" ? `${t.short} swings ≥ ${dayMove(t.strikePct)}/day` : `${t.short} ≥ ${t.level}`);
 
 export default function TradePage() {
   const wallet = useBurnerWallet({ storageKey: "closeline-gno-burner" });
@@ -232,8 +232,8 @@ export default function TradePage() {
   };
 
   const isVol = ticket?.kind === "vol";
-  const yesLabel = ticket ? (isVol ? `Swings ≥ ${ticket.strikePct}% a year` : `At or above ${ticket.level}`) : "";
-  const noLabel = ticket ? (isVol ? `Calmer than ${ticket.strikePct}%` : `Below ${ticket.level}`) : "";
+  const yesLabel = ticket ? (isVol ? `Swings ≥ ${dayMove(ticket.strikePct)} a day` : `At or above ${ticket.level}`) : "";
+  const noLabel = ticket ? (isVol ? `Calmer than ${dayMove(ticket.strikePct)} a day` : `Below ${ticket.level}`) : "";
 
   return (
     <div className="min-h-screen">
@@ -359,10 +359,10 @@ export default function TradePage() {
                       <AssetBadge assetId={round.assetId} size={44} />
                       <div>
                         <h1 className="font-display text-2xl font-semibold leading-tight sm:text-[28px]">
-                          {isVol ? `${round.assetName} swings ${side === "above" ? "at least" : "less than"} ${ticket.strikePct}% a year?` : `${round.assetName} ${side === "above" ? "at or above" : "below"} ${ticket.level}?`}
+                          {isVol ? `${round.assetName} swings ${side === "above" ? "at least" : "less than"} ${dayMove(ticket.strikePct)} a day?` : `${round.assetName} ${side === "above" ? "at or above" : "below"} ${ticket.level}?`}
                         </h1>
                         <p className="text-sm text-muted">
-                          {isVol ? `Volatility · ${round.deadlineLabel}` : `${categoryOf(round.assetId)} · ends ${round.deadlineLabel}`}
+                          {isVol ? `Volatility · ${volPeriod(ticket.m.start, ticket.deadline)}` : `${categoryOf(round.assetId)} · ends ${round.deadlineLabel}`}
                         </p>
                       </div>
                     </div>
@@ -372,7 +372,7 @@ export default function TradePage() {
                   <div className="scroll-thin mb-5 flex gap-2 overflow-x-auto pb-1">
                     {levels.map((t, i) => (
                       <button key={t.key} onClick={() => setLevelIdx(i)} className={`shrink-0 rounded-xl border px-3 py-1.5 text-left ${i === levelIdx ? "border-yes bg-yes/10" : "border-line hover:border-muted"}`}>
-                        <div className="font-mono text-sm">{t.kind === "vol" ? `${t.strikePct}%` : t.level}</div>
+                        <div className="font-mono text-sm">{t.kind === "vol" ? `${dayMove(t.strikePct)}/day` : t.level}</div>
                         <div className="text-[11px] text-muted">
                           {(t.chanceAbove * 100).toFixed(0)}% {t.kind === "vol" ? "yes" : "above"}
                         </div>
@@ -410,7 +410,9 @@ export default function TradePage() {
                       {!ticket.resolved && ticket.secondsLeft > 0 && !isVol && <ModelVsPool assetId={ticket.assetId} level={ticket.level} deadline={ticket.deadline} poolChance={ticket.chanceAbove} />}
                       {isVol && (
                         <p className="mt-3 text-xs text-muted">
-                          {ticket.strikePct}% a year is a typical daily move of about {dailySwingPct(ticket.strikePct / 100).toFixed(1)}%. Opened at {(ticket.m.openChanceBps / 100).toFixed(1)}% from an expected {(ticket.m.sigmaBps / 100).toFixed(0)}% ({ticket.m.sigmaSource}).
+                          Up or down both count: every hourly move adds to the swing, so it can end where it started and still settle YES. {round.assetName} is expected to move about{" "}
+                          {dayMove(ticket.m.sigmaBps / 100)} a day ({ticket.m.sigmaSource}). In options terms this line is {ticket.strikePct}% a year (realized volatility). Opened at{" "}
+                          {(ticket.m.openChanceBps / 100).toFixed(1)}%.
                         </p>
                       )}
 
@@ -509,14 +511,15 @@ export default function TradePage() {
                         <AssetBadge assetId={r.assetId} />
                         <div className="min-w-0 flex-1">
                           <div className="font-display truncate text-lg font-semibold">{r.kind === "vol" ? `${r.short} volatility` : r.short}</div>
-                          <div className="text-xs text-muted">ends {shortDeadline(r.deadlineLabel)}</div>
+                          <div className="text-xs text-muted">{r.kind === "vol" ? volPeriod(atm!.m.start, atm!.deadline).replace(/ · .*→ /, " · to ") : `ends ${shortDeadline(r.deadlineLabel)}`}</div>
                         </div>
                         <span className="text-sm text-up">{countdown(secsLeft(atm!))}</span>
                       </div>
                       <div className="mb-3 text-sm text-muted">
                         {r.kind === "vol" ? (
                           <>
-                            Swings at least <span className="font-mono text-foreground">{atm!.strikePct}%</span> a year?
+                            Swings at least <span className="font-mono text-foreground">{dayMove(atm!.strikePct)}</span> a day?
+                            <span className="mt-0.5 block text-xs">Up or down both count · usually about {dayMove(atm!.m.sigmaBps / 100)} a day</span>
                           </>
                         ) : (
                           <>
@@ -608,7 +611,7 @@ export default function TradePage() {
                   <AssetBadge assetId={t.assetId} size={30} />
                   <div className="min-w-0 flex-1">
                     <div className="font-medium">
-                      {qty.toFixed(2)} × {t.kind === "vol" ? `${t.short} swings ${s === "above" ? "≥" : "<"} ${t.strikePct}%` : `${t.short} ${s === "above" ? "≥" : "<"} ${t.level}`}
+                      {qty.toFixed(2)} × {t.kind === "vol" ? `${t.short} swings ${s === "above" ? "≥" : "<"} ${dayMove(t.strikePct)}/day` : `${t.short} ${s === "above" ? "≥" : "<"} ${t.level}`}
                     </div>
                     <div className="text-xs text-muted">{t.deadlineLabel}</div>
                   </div>

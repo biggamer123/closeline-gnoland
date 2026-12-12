@@ -5,7 +5,7 @@ import * as amm from "@closeline/shared/amm";
 import type { Ticket } from "@/lib/markets";
 import { fetchQuote, quoteArgs, type CallResult } from "@/lib/burner";
 import { latestPrices } from "@/lib/gno";
-import { MAX_TRADE_USD, bigMove, dailySwingPct, staysCalm, typicalMove, volRule, yearsBetween } from "@/lib/pricing";
+import { MAX_TRADE_USD, bigMove, dayMove, staysCalm, typicalMove, volPeriod, volRule, yearsBetween } from "@/lib/pricing";
 import { AssetBadge } from "./AssetBadge";
 
 type Style = "big" | "calm";
@@ -234,7 +234,7 @@ export function VolatilityPanel({
 
       <h3 className="font-display mb-1 text-xl font-semibold">Volatility markets</h3>
       <p className="mb-4 max-w-3xl text-sm text-muted">
-        A ticket on volatility itself: will the price swing more than a set amount over the period, whatever direction? The realm measures it from one price every hour in the public price log and settles it like any other market.
+        A ticket on how much the price moves, not which way. Each line is a typical daily move: YES pays $1 if the price swings at least that much on a typical day of the period, counting every hourly move up or down. The realm measures it from one price every hour in the public price log and settles it like any other market.
       </p>
       {volRounds.length === 0 && <p className="text-sm text-muted">No volatility markets are open right now.</p>}
       <div className="grid gap-4 md:grid-cols-2">
@@ -245,16 +245,15 @@ export function VolatilityPanel({
               <div className="mb-3 flex items-center gap-3">
                 <AssetBadge assetId={t0.assetId} size={34} />
                 <div>
-                  <div className="font-display text-lg font-semibold">{t0.assetName} swings</div>
-                  <div className="text-xs text-muted">
-                    {t0.deadlineLabel} · expected {(t0.m.sigmaBps / 100).toFixed(0)}% a year (about {dailySwingPct(t0.m.sigmaBps / 10_000).toFixed(1)}% a day)
-                  </div>
+                  <div className="font-display text-lg font-semibold">How much will {t0.assetName} swing?</div>
+                  <div className="text-xs text-muted">{volPeriod(t0.m.start, t0.deadline)}</div>
+                  <div className="text-xs text-muted">Usually about {dayMove(t0.m.sigmaBps / 100)} a day</div>
                 </div>
               </div>
               {ts.map((t) => (
                 <div key={t.key} className="flex items-center justify-between border-t border-line py-2 text-sm">
                   <span>
-                    ≥ {t.strikePct}% a year <span className="text-muted">(≈{dailySwingPct(t.strikePct / 100).toFixed(1)}%/day)</span>
+                    At least {dayMove(t.strikePct)} a day <span className="text-xs text-muted">({t.strikePct}%/yr)</span>
                   </span>
                   <span className="flex gap-2">
                     <button disabled={t.secondsLeft <= 0} onClick={() => onPick(t, "above")} className="rounded-lg bg-yes/15 px-3 py-1 text-yes disabled:opacity-40">

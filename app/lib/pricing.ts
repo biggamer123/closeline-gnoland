@@ -82,12 +82,31 @@ export function settlementRule(assetId: string, level: number, tradingEndsMs: nu
   };
 }
 
+// Volatility in everyday terms. The realm settles on yearly realized volatility (the options
+// convention), but a strike like "70% a year" means little to most people, so the app leads
+// with the typical daily move it stands for: 70% a year ≈ 3.7% a day (÷ √365).
+
+/** "3.7%": the typical daily move a yearly volatility (in percent) stands for. */
+export const dayMove = (yearlyPct: number) => `${S.dailySwingPct(yearlyPct / 100).toFixed(1)}%`;
+
+/** "Sat Dec 12, 4:00 PM" from unix seconds. */
+const when = (s: number) => nyLabel(s * 1000).replace(/^(\w{3}), /, "$1 ").replace(/ ET$/, "");
+
+/** The period a volatility market measures: "24 hours · Sat Dec 12, 4:00 PM → Sun Dec 13, 4:00 PM ET". */
+export function volPeriod(startS: number, deadlineS: number) {
+  const hours = Math.round((deadlineS - startS) / 3600);
+  const span = hours < 48 ? `${hours} hours` : hours % 24 === 0 ? `${hours / 24} days` : `about ${Math.round(hours / 24)} days`;
+  return `${span} · ${when(startS)} → ${when(deadlineS)} ET`;
+}
+
 /** The rule a volatility market settles by. */
 export function volRule(assetId: string, strikePct: number, startS: number, deadlineS: number, tradingEndS: number) {
   const a = S.getAsset(assetId);
   return (
-    `Realized volatility is measured from ${nyLabel(startS * 1000)} to ${nyLabel(deadlineS * 1000)}, from one price every hour, each the average of the log's prices in the 5 minutes before the hour. ` +
-    `It is √(sum of squared hourly log returns ÷ years covered). At or above ${strikePct}% a year (a typical daily move of about ${S.dailySwingPct(strikePct / 100).toFixed(1)}%), YES pays $1; otherwise NO does. ` +
+    `YES pays $1 if ${a.name} swings at least ${dayMove(strikePct)} on a typical day between ${nyLabel(startS * 1000)} and ${nyLabel(deadlineS * 1000)}; otherwise NO pays $1. ` +
+    `Which way it moves doesn't matter: it can end where it started and still settle YES. ` +
+    `The realm takes one price every hour (the average of the price log in the 5 minutes before the hour) and combines every hourly move, up or down: ` +
+    `√(sum of squared hourly log returns ÷ days spanned) is the typical daily move. In options terms that is realized volatility, and the line is ${strikePct}% a year. ` +
     `Trading stops at ${nyLabel(tradingEndS * 1000)}. Prices come from ${priceSource(a)}. If under 90% of the hourly prices exist, every ticket pays 50¢.`
   );
 }

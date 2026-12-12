@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import * as rule from "@closeline/shared/rule";
 import { logPrices, realmUrl, receipt as fetchReceipt, receipts as fetchReceipts, type ReceiptJSON } from "@/lib/gno";
+import { dayMove } from "@/lib/pricing";
 import { AssetBadge } from "./AssetBadge";
 
 type Check = { name: string; ok: boolean; detail: string };
@@ -12,7 +13,7 @@ const when = (s: number) => new Date(s * 1000).toLocaleString(undefined, { weekd
 
 function summary(r: ReceiptJSON) {
   if (r.how === "void") return "void: every ticket paid 50¢";
-  if (r.kind === "vol") return `realized volatility ${(r.realizedBps / 100).toFixed(2)}% a year`;
+  if (r.kind === "vol") return `swung about ${dayMove(r.realizedBps / 100)} a day (realized volatility ${(r.realizedBps / 100).toFixed(2)}% a year)`;
   return `average ${(r.average / 1e8).toPrecision(7)} over ${r.priceCount} prices`;
 }
 
