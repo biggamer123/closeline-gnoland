@@ -7,7 +7,8 @@
   "exports": {
     ".": "./index.js",
     "./amm": "./amm.js",
-    "./rule": "./rule.js"
+    "./rule": "./rule.js",
+    "./rpc": "./rpc.js"
   },
   "description": "Pricing, assets, the pm-AMM maths and the settlement rule, shared by the bot and the app (the same maths the Gno realm runs)."
 }

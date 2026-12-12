@@ -9,7 +9,8 @@ const ROOT = path.join(__dirname, "..", "..");
 const NETWORK = process.env.NETWORK || "onyx";
 const NETWORKS = {
   local: { rpc: "http://127.0.0.1:26657", chainId: "dev", web: "http://127.0.0.1:8888" },
-  onyx: { rpc: "https://rpc.onyx.testnets.gno.land:443", chainId: "onyx-1", web: "https://onyx.testnets.gno.land" },
+  // Backups are community RPCs for the same chain, used only while the official one is down.
+  onyx: { rpc: "https://rpc.onyx.testnets.gno.land:443", backups: ["https://rpc.onyx-1.gno.aviaone.com:443"], chainId: "onyx-1", web: "https://onyx.testnets.gno.land" },
 };
 const NET = NETWORKS[NETWORK];
 if (!NET) throw new Error(`unknown NETWORK ${NETWORK}`);
@@ -30,6 +31,8 @@ module.exports = {
   ROOT,
   NETWORK,
   RPC: process.env.GNO_RPC || NET.rpc,
+  // GNO_RPCS (comma separated) replaces the whole list; GNO_RPC replaces only the first.
+  RPCS: process.env.GNO_RPCS ? process.env.GNO_RPCS.split(/[\s,]+/).filter(Boolean) : [process.env.GNO_RPC || NET.rpc, ...(NET.backups || [])],
   CHAIN_ID: NET.chainId,
   WEB: NET.web,
   NS,

@@ -99,7 +99,8 @@ Thick arrows are transactions; dotted arrows are reads or imports.
 | Price feed stops in a window | settlement moves to the next full window, then void (50¢ a ticket) |
 | Bot or signer offline | no signed quotes, so new orders are refused ("prices unavailable"); open positions and settlement are unaffected, since anyone can call `Settle` |
 | Stale pool | the profitable side is refused until the keeper re-prices it |
-| Onyx RPC or chain outage | the app shows loading or errors; nothing settles until the chain is back, and the rule still applies afterwards |
+| Official Onyx RPC down (it goes quiet for minutes to an hour at a time: [gnolang/gno#6604](https://github.com/gnolang/gno/issues/6604)) | the bot and app switch to a community RPC for the same `onyx-1` chain (AviaOne), after checking its chain id and that it is keeping up, and switch back once the official RPC answers; the app's badge reads "backup RPC" meanwhile. Transactions are signed before they are sent, so an RPC can delay one but not change it, and every trade still lands on `onyx-1` and shows on gnoweb. A transaction is never re-sent automatically ([`shared/rpc.js`](shared/rpc.js)) |
+| Onyx chain outage | the app shows loading or errors; nothing settles until the chain is back, and the rule still applies afterwards |
 | Thin liquidity | liquidity shrinks as the deadline nears, so late large trades move the price a lot; every trade has a `minOut` |
 | Malformed input | the realm panics with a plain message, and the transaction changes nothing |
 
@@ -190,12 +191,13 @@ app/               Next.js site with a burner wallet; reads the realms directly
 | `gno test ./p/pmamm/` | swap outputs match the reference `@pm-amm/sdk`; buying and selling back never makes money; bigger trades get worse prices; trades stay on the curve |
 | `gno test ./r/feed/` | the log refuses stale, future, duplicate and wide-band prices; only reporters post; samples cross chunk boundaries correctly |
 | `gno test ./r/closeline2/` | a full market: trades, solvency, no trading in the window, no settling early, settlement, payouts, receipt, leaderboard; a gap moves to the next window and four gaps make it void; a volatility market settles on realized volatility; bundles are atomic; orders with no, stale, future or forged prices are refused; a stale pool refuses the cheap side and reopens once re-priced |
-| `node --test "shared/test/*.test.js"` | the JS pm-AMM and rule match the realm's (receipt text byte for byte), pricing, schedules |
+| `node --test "shared/test/*.test.js"` | the JS pm-AMM and rule match the realm's (receipt text byte for byte), pricing, schedules; the RPC pool moves to the backup on a timeout or 502, skips endpoints on the wrong chain or behind, returns to the official RPC, and never re-sends a transaction |
 | `node --test "bot/test/*.test.cjs"` | the keeper re-prices GNOT pools first, keeps a low wallet for GNOT, pauses when it can't pay, and a failed trade ends its pass instead of retrying every market |
 
 ## Known limitations
 
 - **Single operator:** one reporter and one price signer are trusted (see [Trust model](#trust-model)).
+- **Backup RPC:** while the official RPC is down, the app's reads come from a community RPC. It can't forge a transaction or change a settlement, but it could show stale or wrong numbers until the official RPC is back.
 - **Testnet economics:** test dollars, house-seeded pools and thin liquidity. One market locks about 1 GNOT of storage deposit.
 - **Simple model:** the opening prices and the keeper use a lognormal model with no fat tails. Thinly traded tokens (OpenAI, NVDAx) have unstable volatility.
 - **VOO after 14 Dec:** once the Pyth Pro trial key ends, it trades only during US market hours (Nasdaq source).

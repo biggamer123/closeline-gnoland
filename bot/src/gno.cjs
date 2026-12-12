@@ -6,10 +6,18 @@
 
 const { GnoWallet, GnoJSONRPCProvider } = require("@gnolang/gno-js-client");
 const { TransactionEndpoint } = require("@gnolang/tm2-js-client");
-const { RPC, REALM, FEED, mnemonic } = require("./config.cjs");
+const { createRpcPool } = require("@closeline/shared/rpc");
+const { RPCS, CHAIN_ID, REALM, FEED, mnemonic } = require("./config.cjs");
 
-let providerP = null;
-const provider = () => (providerP ??= GnoJSONRPCProvider.create(RPC));
+// Official RPC first, community RPCs for the same chain while it is down (see shared/rpc.js).
+const pool = createRpcPool({
+  urls: RPCS,
+  chainId: CHAIN_ID,
+  createProvider: (url) => GnoJSONRPCProvider.create(url),
+  onSwitch: (from, to, why) => console.log(new Date().toISOString().slice(0, 19).replace("T", " "), `rpc: now using ${to} (was ${from}${why ? `: ${why}` : ""})`),
+});
+const provider = async () => pool.provider;
+const rpcInUse = () => pool.current();
 
 /** Evaluate an expression in a realm and return the string it returns. */
 async function evalString(pkgPath, expr) {
@@ -116,4 +124,4 @@ async function balanceUgnot(address) {
   return Number(await (await provider()).getBalance(address, "ugnot"));
 }
 
-module.exports = { provider, evalString, evalJSON, realm, feed, call, send, walletFor, addressOf, balanceUgnot, explain, REALM, FEED };
+module.exports = { provider, rpcInUse, evalString, evalJSON, realm, feed, call, send, walletFor, addressOf, balanceUgnot, explain, REALM, FEED };

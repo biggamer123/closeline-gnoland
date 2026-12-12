@@ -3,6 +3,7 @@
 // or the public price log (r/.../feed).
 
 import { GnoJSONRPCProvider } from "@gnolang/gno-js-client";
+import { createRpcPool } from "@closeline/shared/rpc";
 
 export const NS = "g1cme0uz73ppf59x8ndfzys94z4aqg5fv20j7lc7";
 // v2: every order carries a signed price (see gno/r/closeline2/quote.gno).
@@ -17,8 +18,37 @@ export const feedUrl = (path = "") => `${GNOWEB}/r/${NS}/feed${path ? `:${path}`
 /** The block explorer page of a transaction. */
 export const txUrl = (hash: string) => `https://gnoscan.io/transactions/details?txhash=${encodeURIComponent(hash)}&chainId=${CHAIN_ID}`;
 
-let providerP: Promise<GnoJSONRPCProvider> | null = null;
-export const provider = () => (providerP ??= GnoJSONRPCProvider.create(RPC));
+// Community RPCs for the same chain, used only while the official one is down (it has been
+// going quiet for minutes to an hour at a time: gnolang/gno#6604). Every transaction still
+// lands on the same chain and shows on gnoweb; see shared/rpc.js for the switching rules.
+const BACKUPS: Record<string, string[]> = { "onyx-1": ["https://rpc.onyx-1.gno.aviaone.com:443"] };
+/** NEXT_PUBLIC_GNO_RPCS (comma separated) replaces the whole list. */
+export const RPCS: string[] = process.env.NEXT_PUBLIC_GNO_RPCS
+  ? process.env.NEXT_PUBLIC_GNO_RPCS.split(/[\s,]+/).filter(Boolean)
+  : [RPC, ...(BACKUPS[CHAIN_ID] ?? [])];
+
+const rpcListeners = new Set<() => void>();
+const pool = createRpcPool({
+  urls: RPCS,
+  chainId: CHAIN_ID,
+  createProvider: (url: string) => GnoJSONRPCProvider.create(url),
+  onSwitch: (from: string, to: string, why: string) => {
+    console.info(`Gno RPC: now using ${to} (was ${from}${why ? `: ${why}` : ""})`);
+    rpcListeners.forEach((f) => f());
+  },
+});
+/** A client that reads and sends through whichever RPC is up; connect wallets to it. */
+export const provider = async () => pool.provider as unknown as GnoJSONRPCProvider;
+/** The RPC in use right now. */
+export const rpcInUse = (): string => pool.current();
+/** True while a backup RPC stands in for the official one. */
+export const onBackupRpc = () => pool.current() !== RPCS[0];
+export function subscribeRpc(f: () => void) {
+  rpcListeners.add(f);
+  return () => {
+    rpcListeners.delete(f);
+  };
+}
 
 /** Evaluate an expression in a realm that returns a string, and return the string. */
 export async function evalString(pkgPath: string, expr: string): Promise<string> {

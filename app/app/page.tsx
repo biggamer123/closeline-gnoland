@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import * as amm from "@closeline/shared/amm";
 import { useBurnerWallet } from "@/lib/useBurnerWallet";
 import { fetchTickets, groupRounds, type Ticket } from "@/lib/markets";
 import { explainTx, fetchQuote, quoteArgs } from "@/lib/burner";
-import { CHAIN_ID, market as fetchMarket, positions as fetchPositions, realmUrl, txUrl, type PositionJSON } from "@/lib/gno";
+import { CHAIN_ID, market as fetchMarket, onBackupRpc, positions as fetchPositions, realmUrl, rpcInUse, subscribeRpc, txUrl, type PositionJSON } from "@/lib/gno";
 import { AssetBadge } from "./components/AssetBadge";
 import { BigChart } from "./components/BigChart";
 import { CATEGORIES, categoryOf, countdown, shortDeadline, type Category } from "@/lib/ui";
@@ -31,6 +31,7 @@ const shortName = (t: Ticket) => (t.kind === "vol" ? `${t.short} swings ≥ ${t.
 
 export default function TradePage() {
   const wallet = useBurnerWallet({ storageKey: "closeline-gno-burner" });
+  const backupRpc = useSyncExternalStore(subscribeRpc, onBackupRpc, () => false);
   const [tickets, setTickets] = useState<Ticket[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [roundKey, setRoundKey] = useState<string | null>(null);
@@ -257,9 +258,17 @@ export default function TradePage() {
           </button>
           <TabBar view={view} onPick={setView} wide />
           <div className="ml-auto flex items-center gap-2">
-            <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-up/40 px-2.5 py-1 text-xs text-up md:flex" title="Gno.land testnet: test money only">
-              <span className="h-1.5 w-1.5 rounded-full bg-up" />
+            <span
+              className={`hidden shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs md:flex ${backupRpc ? "border-amber-400/40 text-amber-200" : "border-up/40 text-up"}`}
+              title={
+                backupRpc
+                  ? `Gno.land testnet: test money only. Gno's official RPC isn't answering, so this page is using a community RPC for the same chain (${rpcInUse()}). Every trade still lands on ${CHAIN_ID}.`
+                  : "Gno.land testnet: test money only"
+              }
+            >
+              <span className={`h-1.5 w-1.5 rounded-full ${backupRpc ? "bg-amber-300" : "bg-up"}`} />
               {CHAIN_ID === "onyx-1" ? "Onyx testnet" : CHAIN_ID}
+              {backupRpc && " · backup RPC"}
             </span>
             <span className="shrink-0 rounded-full border border-line px-3 py-1.5 text-sm" title={wallet.address ?? undefined}>
               {wallet.status === "ready" && wallet.balances ? (
