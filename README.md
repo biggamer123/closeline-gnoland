@@ -1,5 +1,7 @@
 # Closeline on Gno.land
 
+[![test](https://github.com/biggamer123/closeline-gnoland/actions/workflows/test.yml/badge.svg)](https://github.com/biggamer123/closeline-gnoland/actions/workflows/test.yml)
+
 **On-chain binary markets on GNOT and real prices, with settlement anyone can trigger and verify.**
 
 Closeline is a Gno-native binary-market application. You buy YES or NO tickets on questions like "Will GNOT's average price be at or above $0.045 on Friday at 4 PM?" Each ticket pays $1 if it's right, the price is the chance, and the most you can lose is what you paid. Market state, the pm-AMM pools, positions and settlement live in Gno realms. A signed price feed supplies observations, and after each deadline anyone can call `Settle`. The realm then applies a published rule, pays every holder in the same transaction and stores a receipt anyone can rebuild. This is a testnet prototype, and trust in the price reporter is an explicit assumption (see [Trust model](#trust-model)).
