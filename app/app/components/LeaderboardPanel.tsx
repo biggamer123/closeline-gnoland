@@ -36,7 +36,7 @@ export function LeaderboardPanel({ me }: { me: string | null }) {
     <section className="mb-10">
       <h2 className="font-display text-2xl font-semibold">Leaderboard</h2>
       <p className="mb-4 text-sm text-muted">
-        Profit on settled tickets, in test dollars: payouts plus sales minus money in. The realm keeps these numbers itself as markets settle ({" "}
+        Testnet ranking by realized profit on settled tickets, in test dollars: payouts plus sales minus money in. The realm keeps these numbers itself as markets settle ({" "}
         <a className="underline" href={realmUrl("leaderboard")} target="_blank" rel="noreferrer">
           see it on gnoweb
         </a>

@@ -6,6 +6,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ASSETS, BOT_URL, fairChance, yearsBetween } from "@/lib/pricing";
+import { feedUrl, realmUrl } from "@/lib/gno";
 import { AssetBadge } from "./AssetBadge";
 
 type View = "trade" | "vol" | "protect" | "launch" | "leaders" | "receipts";
@@ -481,6 +482,22 @@ export function Intro({ onOpenApp, onPick }: { onOpenApp: (v?: View) => void; on
             <p className="rise-in mt-5 text-xs text-white/50" style={{ animationDelay: "0.85s" }}>
               No sign-up · free test money · Gno.land testnet
             </p>
+            {/* Trust cues: each one links to its proof */}
+            <div className="rise-in mt-4 flex flex-wrap justify-center gap-2 text-xs" style={{ animationDelay: "0.95s" }}>
+              <a href={realmUrl()} target="_blank" rel="noreferrer" className="rounded-full border border-white/20 px-3 py-1 text-white/80 hover:bg-white/10">
+                Markets realm on gnoweb ↗
+              </a>
+              <button onClick={() => onOpenApp("receipts")} className="rounded-full border border-white/20 px-3 py-1 text-white/80 hover:bg-white/10">
+                Receipts you can verify
+              </button>
+              <a href={feedUrl()} target="_blank" rel="noreferrer" className="rounded-full border border-white/20 px-3 py-1 text-white/80 hover:bg-white/10">
+                Public price log ↗
+              </a>
+              <span className="flex items-center gap-1.5 rounded-full border border-[#2fd08a]/40 px-3 py-1 text-[#7ef0b8]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#2fd08a]" />
+                Onyx testnet · test money only
+              </span>
+            </div>
           </div>
         </div>
       </section>

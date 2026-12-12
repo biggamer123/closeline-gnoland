@@ -136,7 +136,8 @@ export function VolatilityPanel({
     <section className="mb-10">
       <h2 className="font-display text-2xl font-semibold">Bet on how much it moves</h2>
       <p className="mb-5 max-w-3xl text-sm text-muted">
-        Not sure which way a price goes, only that it will move a lot (or hardly at all)? These bets pay on the size of the move. They are built from the same $1 tickets, bought in one transaction.
+        Not sure which way a price goes, only that it will move a lot (or hardly at all)? These bets pay on the size of the move. They are built from the same $1 tickets, bought in one
+        transaction, and each payoff is shown before you buy. Like every ticket, they settle on the average price at the deadline; the most you can lose is what you pay.
       </p>
 
       {!asset && <p className="text-sm text-muted">No open price markets to build from right now.</p>}

@@ -5,7 +5,7 @@ import * as amm from "@closeline/shared/amm";
 import { useBurnerWallet } from "@/lib/useBurnerWallet";
 import { fetchTickets, groupRounds, type Ticket } from "@/lib/markets";
 import { explainTx, fetchQuote, quoteArgs } from "@/lib/burner";
-import { market as fetchMarket, positions as fetchPositions, realmUrl, txUrl, type PositionJSON } from "@/lib/gno";
+import { CHAIN_ID, market as fetchMarket, positions as fetchPositions, realmUrl, txUrl, type PositionJSON } from "@/lib/gno";
 import { AssetBadge } from "./components/AssetBadge";
 import { BigChart } from "./components/BigChart";
 import { CATEGORIES, categoryOf, countdown, shortDeadline, type Category } from "@/lib/ui";
@@ -16,6 +16,7 @@ import { LeaderboardPanel } from "./components/LeaderboardPanel";
 import { ReceiptsPanel } from "./components/ReceiptsPanel";
 import { MoreToDo, TabBar, type View } from "./components/AppTabs";
 import { ModelVsPool } from "./components/ModelVsPool";
+import { LiveQuote } from "./components/LiveQuote";
 import { Intro } from "./components/Intro";
 import { MAX_TRADE_USD, dailySwingPct, settlementRule, volRule } from "@/lib/pricing";
 
@@ -68,7 +69,8 @@ export default function TradePage() {
 
   const load = useCallback(async () => {
     try {
-      setTickets(await fetchTickets());
+      // A slow or stalled testnet RPC can hang a request; give up after 20 s and say why.
+      setTickets(await Promise.race([fetchTickets(), new Promise<never>((_, reject) => setTimeout(() => reject(new Error("the testnet RPC did not answer within 20 seconds")), 20_000))]));
       setLoadError(null);
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : String(e));
@@ -255,6 +257,10 @@ export default function TradePage() {
           </button>
           <TabBar view={view} onPick={setView} wide />
           <div className="ml-auto flex items-center gap-2">
+            <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-up/40 px-2.5 py-1 text-xs text-up md:flex" title="Gno.land testnet: test money only">
+              <span className="h-1.5 w-1.5 rounded-full bg-up" />
+              {CHAIN_ID === "onyx-1" ? "Onyx testnet" : CHAIN_ID}
+            </span>
             <span className="shrink-0 rounded-full border border-line px-3 py-1.5 text-sm" title={wallet.address ?? undefined}>
               {wallet.status === "ready" && wallet.balances ? (
                 <>
@@ -323,7 +329,16 @@ export default function TradePage() {
               ))}
             </div>
 
-            {loadError && <p className="mb-4 text-sm text-no">Couldn&apos;t load markets: {loadError}</p>}
+            {loadError && (
+              <div className="mb-4 rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm text-amber-200" role="status">
+                ⚠ Gno.land&apos;s testnet (Onyx) isn&apos;t answering right now, so markets can&apos;t load. Nothing is lost: positions and settlement live on-chain, and this page retries every 30
+                seconds.{" "}
+                <a className="underline" href="https://status.gno.land" target="_blank" rel="noreferrer">
+                  Network status
+                </a>
+                <span className="mt-1 block text-xs opacity-70">Details: {loadError}</span>
+              </div>
+            )}
             {!tickets && !loadError && <p className="text-sm text-muted">Loading markets from Gno.land…</p>}
             {tickets && live.length === 0 && <p className="text-sm text-muted">No open markets in this category right now.</p>}
 
@@ -342,10 +357,7 @@ export default function TradePage() {
                         </p>
                       </div>
                     </div>
-                    <span className="flex shrink-0 items-center gap-1.5 text-sm text-up">
-                      <span className="h-2 w-2 rounded-full bg-up" />
-                      {countdown(secsLeft(ticket))}
-                    </span>
+                    <MarketStatus t={ticket} secsLeft={secsLeft(ticket)} />
                   </div>
 
                   <div className="scroll-thin mb-5 flex gap-2 overflow-x-auto pb-1">
@@ -385,6 +397,7 @@ export default function TradePage() {
                         </div>
                       ))}
 
+                      {!ticket.resolved && ticket.secondsLeft > 0 && <LiveQuote assetId={ticket.assetId} />}
                       {!ticket.resolved && ticket.secondsLeft > 0 && !isVol && <ModelVsPool assetId={ticket.assetId} level={ticket.level} deadline={ticket.deadline} poolChance={ticket.chanceAbove} />}
                       {isVol && (
                         <p className="mt-3 text-xs text-muted">
@@ -592,6 +605,11 @@ export default function TradePage() {
                   </div>
                   <span className="font-display text-lg font-semibold">${value.toFixed(2)}</span>
                   {t.resolved && <span className="text-xs text-muted">{t.winner === "void" ? "void: paid 50¢ a ticket" : won ? `won · paid automatically${payout ? ` ($${(payout / 1e6).toFixed(2)})` : ""}` : "lost"}</span>}
+                  {t.resolved && t.m.receipt > 0 && (
+                    <a className="text-xs text-muted underline" href={realmUrl(`r/${t.m.receipt}`)} target="_blank" rel="noreferrer">
+                      receipt #{t.m.receipt}
+                    </a>
+                  )}
                   {won && (
                     <a
                       className="rounded-full border border-line px-3 py-1 text-xs"
@@ -629,3 +647,20 @@ export default function TradePage() {
   );
 }
 
+
+/** A market's state in words and colour: open, trading stopped (settling), settled or void. */
+function MarketStatus({ t, secsLeft }: { t: Ticket; secsLeft: number }) {
+  const [label, tone] = t.resolved
+    ? t.winner === "void"
+      ? ["Void · every ticket paid 50¢", "text-amber-300 border-amber-400/40"]
+      : [`Settled · ${t.winner === "yes" ? "YES" : "NO"} won`, "text-muted border-line"]
+    : secsLeft > 0
+      ? [`Open · trading stops in ${countdown(secsLeft)}`, "text-up border-up/40"]
+      : ["Trading stopped · settling after the window", "text-amber-300 border-amber-400/40"];
+  return (
+    <span className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs ${tone}`} role="status">
+      <span aria-hidden="true">{t.resolved ? "✓" : secsLeft > 0 ? "●" : "◷"}</span>
+      {label}
+    </span>
+  );
+}

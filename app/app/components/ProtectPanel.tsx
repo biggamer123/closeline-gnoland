@@ -179,7 +179,8 @@ export function ProtectPanel({
     <section className="mb-10">
       <h2 className="text-lg font-medium">Protect what you hold</h2>
       <p className="mb-4 text-sm text-muted">
-        Buy tickets that pay if the price ends below a level. If it falls, they pay you back; if it doesn&apos;t, the most you lose is what the protection cost.
+        Buy tickets that pay if the price ends below a level. If it falls, they pay you back; if it doesn&apos;t, the most you lose is what the protection cost. It pays only on the
+        settlement average at the deadline, so it is not a guaranteed hedge for a fall that recovers before then.
       </p>
 
       <div className="mb-3 flex flex-wrap gap-2">
