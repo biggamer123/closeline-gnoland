@@ -191,6 +191,7 @@ app/               Next.js site with a burner wallet; reads the realms directly
 | `gno test ./r/feed/` | the log refuses stale, future, duplicate and wide-band prices; only reporters post; samples cross chunk boundaries correctly |
 | `gno test ./r/closeline2/` | a full market: trades, solvency, no trading in the window, no settling early, settlement, payouts, receipt, leaderboard; a gap moves to the next window and four gaps make it void; a volatility market settles on realized volatility; bundles are atomic; orders with no, stale, future or forged prices are refused; a stale pool refuses the cheap side and reopens once re-priced |
 | `node --test "shared/test/*.test.js"` | the JS pm-AMM and rule match the realm's (receipt text byte for byte), pricing, schedules |
+| `node --test "bot/test/*.test.cjs"` | the keeper re-prices GNOT pools first, keeps a low wallet for GNOT, pauses when it can't pay, and a failed trade ends its pass instead of retrying every market |
 
 ## Known limitations
 

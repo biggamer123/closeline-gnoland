@@ -5,7 +5,7 @@
 //   every 20 s   call Settle on any group of markets past its deadline (the realm decides)
 //   every 10 min open the next rounds: weekly and daily price ladders, daily and weekly
 //                volatility strikes
-//   every 60 s   keeper: nudge price pools that drift more than 3 points from fair
+//   every 60 s   keeper: nudge price pools more than 5 points from fair, GNOT first
 //   web          launch-your-own, chance history, gas for new players (src/web.cjs, when PORT is set)
 // Locally:  NETWORK=local node bot/scripts/run-bot.cjs
 // Server:   NETWORK=onyx with ADMIN_MNEMONIC, REPORTER_MNEMONIC, KEEPER_MNEMONIC, GAS_MNEMONIC,
