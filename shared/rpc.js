@@ -68,13 +68,17 @@ function createRpcPool({ urls, chainId, createProvider, fetchImpl = (...a) => gl
   let current = eps[0];
   let lastWhy = "";
 
+  // Connecting can hang too (an RPC that accepts the connection and never answers), so it gets
+  // the same time limit, and a failed or stuck connection is dropped so a later call starts fresh.
   const providerOf = (ep) =>
-    (ep.providerP ??= Promise.resolve()
-      .then(() => createProvider(ep.url))
-      .catch((e) => {
-        ep.providerP = null;
-        throw e;
-      }));
+    (ep.providerP ??= withTimeout(
+      Promise.resolve().then(() => createProvider(ep.url)),
+      readTimeoutMs,
+      "connect",
+    ).catch((e) => {
+      ep.providerP = null;
+      throw e;
+    }));
 
   function use(ep, why) {
     if (current === ep) return;

@@ -32,6 +32,8 @@ const pool = createRpcPool({
   urls: RPCS,
   chainId: CHAIN_ID,
   createProvider: (url: string) => GnoJSONRPCProvider.create(url),
+  // Short enough to fail over well inside the page's 20-second load limit.
+  readTimeoutMs: 8_000,
   onSwitch: (from: string, to: string, why: string) => {
     console.info(`Gno RPC: now using ${to} (was ${from}${why ? `: ${why}` : ""})`);
     rpcListeners.forEach((f) => f());

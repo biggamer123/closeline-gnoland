@@ -88,6 +88,29 @@ test("a request that hangs times out and is answered by the backup", async () =>
   assert.equal(p.current(), B);
 });
 
+test("an RPC that hangs while connecting times out too, and is retried fresh later", async () => {
+  const w = world();
+  let connects = 0;
+  const p = createRpcPool({
+    urls: [A, B],
+    chainId: "onyx-1",
+    createProvider: (url) => {
+      if (url === A) {
+        connects++;
+        return connects === 1 ? new Promise(() => {}) : { getBalance: async () => 1 };
+      }
+      return { getBalance: async () => 2 };
+    },
+    fetchImpl: w.fetchImpl,
+    now: () => w.now,
+    readTimeoutMs: 50,
+  });
+  assert.equal(await p.provider.getBalance("g1x"), 2, "the backup answers while the official connect hangs");
+  w.now += DOWN_MS + 1;
+  assert.equal(await p.provider.getBalance("g1x"), 1, "the stuck connection was dropped, so the official RPC reconnects");
+  assert.equal(connects, 2);
+});
+
 test("an endpoint on the wrong chain, catching up, or behind is skipped", async () => {
   for (const bad of [{ network: "test5" }, { catchingUp: true }, { ageSecs: 600 }, { httpStatus: 502 }]) {
     const w = world();
