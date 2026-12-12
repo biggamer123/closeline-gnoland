@@ -17,6 +17,10 @@ const HOT_SECS = 20;
 const WARM_SECS = 90;
 const IDLE_SECS = 1800;
 const MAX_AGE_SECS = 40;
+const CHUNK_SECS = 6 * 3600; // the feed stores prices in one chunk per asset per six hours (UTC)
+const MAX_SCALE = 3;
+const MAX_GAS = 150_000_000;
+const gas = { chunk: -1, scale: 1 }; // headroom learned from out-of-gas posts, per chunk
 
 const last = new Map(); // asset id -> { atMs, publishTime }
 
@@ -59,14 +63,24 @@ async function reportTick(markets, log, nowMs = Date.now()) {
     entries.push({ id: a.id, pub, line: `${a.id}|${Math.round(p.price * 1e8)}|${Math.round((p.conf || 0) * 1e8)}|${pub}|${code}` });
   }
   if (!entries.length) return null;
+  // Each post re-stores the asset's current six-hour chunk, so gas can creep up as a chunk
+  // fills. A post that runs out of gas would fail the same way on every retry (and its fee is
+  // still paid), so later posts get 25% more headroom; it resets when a new chunk starts.
+  const chunk = Math.floor(nowS / CHUNK_SECS);
+  if (chunk !== gas.chunk) Object.assign(gas, { chunk, scale: 1 });
+  const gasWanted = Math.min(Math.round((6_000_000 + 4_500_000 * entries.length) * gas.scale), MAX_GAS);
   try {
-    const gasWanted = 6_000_000 + 4_500_000 * entries.length;
     const res = await call("reporter", FEED, "Post", [entries.map((e) => e.line).join(";")], { gasWanted, maxDepositUgnot: 5_000_000 });
     for (const e of entries) last.set(e.id, { atMs: nowMs, publishTime: e.pub });
     if (/skipped/.test(res.value)) log(`prices: ${res.value}`);
     return res.value;
   } catch (e) {
-    log(`prices: post failed (${explain(e)})`);
+    const why = explain(e);
+    log(`prices: post failed (${why})`);
+    if (/exceeds tx's gas wanted/.test(`${why} ${e?.message || ""}`) && gas.scale < MAX_SCALE) {
+      gas.scale = Math.min(gas.scale * 1.25, MAX_SCALE);
+      log(`prices: out of gas at ${gasWanted / 1e6}M; next posts get ${gas.scale.toFixed(2)}× until the next chunk`);
+    }
     return null;
   }
 }
