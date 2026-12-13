@@ -67,6 +67,7 @@ async function keeperTick(openMarkets, log, nowMs = Date.now(), io = defaultIo) 
   const prices = await io.latestPrices(assets);
   let trades = 0;
   let balance = null; // read once, only when there is something to trade
+  let spentThisPass = 0; // worst-case cost of this pass's trades, until the next pass reads the balance again
   for (const m of live) {
     const hour = nowMs - 3600e3;
     const hourSpend = state.spent.filter((s) => s.t > hour).reduce((t, s) => t + s.usd, 0);
@@ -91,14 +92,18 @@ async function keeperTick(openMarkets, log, nowMs = Date.now(), io = defaultIo) 
       pause(`wallet has ${gnot(balance)} GNOT; a trade can need ${gnot(FUNDS.tradeUgnot)}`);
       break;
     }
-    if (m.asset !== FIRST && balance < FUNDS.reserveUgnot) continue; // keep what's left for GNOT
+    // Only the balance just read can pause the keeper; the worst-case estimate of this pass's
+    // spending only ends the pass, and the next pass reads the real balance.
+    const left = balance - spentThisPass;
+    if (left < FUNDS.tradeUgnot) break;
+    if (m.asset !== FIRST && left < FUNDS.reserveUgnot) continue; // keep what's left for GNOT
 
     const q = amm.quoteBuy(m, side, amount, nowS + 5);
     state.tries.push(nowMs);
     try {
       // House wallets are exempt from the signed-price lock: the keeper is what lifts it.
       await io.buy([m.id, side, amount, amm.minOut(q), 0, 0, ""]);
-      balance -= FUNDS.tradeUgnot; // worst case, until the next pass reads it again
+      spentThisPass += FUNDS.tradeUgnot;
       state.spent.push({ t: nowMs, usd: amount / amm.ONE });
       trades++;
       log(`keeper: #${m.id} ${m.asset} ≥ ${m.level / 1e8} was ${(pool * 100).toFixed(1)}%, fair ${(target * 100).toFixed(1)}%: bought $${(amount / amm.ONE).toFixed(2)} ${side.toUpperCase()}`);

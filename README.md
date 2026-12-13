@@ -77,7 +77,7 @@ Thick arrows are transactions; dotted arrows are reads or imports.
 |---|---|
 | **Impossible for anyone, admin included** | moving money out of a market's pool; changing, back-filling or deleting a kept price; settling before the window closes or by a different rule; changing anyone's tickets |
 | **Trusted** | the **reporter** chooses which prices to post, and the **price signer** (the same operator) signs order prices. A compromised signer could sign a false price. That could unlock a stale pool for one side within the band rules, but it can't change a settlement, which reads only the log. |
-| **Checked by the realm** | price age (60 s for the log, 90 s for orders), no future timestamps, strictly increasing publish times per asset, uncertainty bands per tier, coverage of the settlement window (no gap over 2 minutes), signature validity |
+| **Checked by the realm** | price age (60 s for the log, 90 s for orders), no future timestamps, strictly increasing publish times per asset, uncertainty bands per asset (its tier's, or its own for GNOT), coverage of the settlement window (no gap over 2 minutes), signature validity |
 | **Admin powers** | list assets and reporters, register price signers, mark house wallets, mint house test dollars, pause new trades. It can't settle differently, move pool money or edit prices. |
 | **Claims we don't make** | "fully trustless" or "decentralized oracle". The accurate claim is **on-chain verifiable settlement from a signed, publicly logged feed**. |
 
@@ -156,7 +156,9 @@ chance(ends at or above K) = Φ( (ln(S/K) − σ²τ/2) / (σ√τ) )
 | NVDAx (tokenized Nvidia) | Jupiter | B | none (home market closes) |
 | OpenAI (PreStocks pre-IPO token) | Jupiter | C | weekly |
 
-Tiers set the settlement window (15, 30 or 60 minutes), the allowed opening chances and the widest accepted uncertainty band.
+Tiers set the settlement window (15, 30 or 60 minutes), the allowed opening chances and the widest accepted uncertainty band. GNOT has its own band limit of 2.5% instead of tier B's 0.5%: Kraken's GNOT/USD book can thin out (on 13 Dec the half-spread ran 0.95–1.86%), and at 0.5% GNOT prices and new GNOT rounds stopped. Settlement averages the mid over the whole window, so a wider spread makes GNOT's result less precise but doesn't push it either way.
+
+Gas: every `Settle` and price post is first simulated (free) and sent with the gas it used plus a margin, since fees are paid on the limit and a call that runs out of gas still pays. A failed `Settle` backs off (1, 2, 4 … 30 minutes).
 
 ## What you can do in the app
 

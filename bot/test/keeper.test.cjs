@@ -80,6 +80,16 @@ test("a wallet that can't pay for a trade pauses the keeper for 30 minutes", asy
   assert.equal(io.priceCalls, 2, "tries again after the pause");
 });
 
+test("a pass that has spent its estimate ends without pausing; the next pass reads the real balance", async () => {
+  const { lines, log } = fresh();
+  const io = fakeChain({ balance: 5e6 }); // room for two worst-case trades
+  await tick(io, log, NOW);
+  assert.deepEqual(io.bought, [2, 4], "two GNOT trades, then the pass ends");
+  assert.doesNotMatch(lines.join("\n"), /paused/, "an estimate never pauses the keeper");
+  await tick(io, log, NOW + 60e3);
+  assert.equal(io.bought.length, 4, "the next minute it trades again");
+});
+
 test("an out-of-funds error from the chain stops the pass and pauses", async () => {
   const { lines, log } = fresh();
   const io = fakeChain({ fail: "std.InsufficientFundsError{abciError:std.abciError{}}" });
