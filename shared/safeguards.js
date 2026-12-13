@@ -54,13 +54,16 @@ function chanceAllowed(chance, tier) {
   return chance >= t.minChance && chance <= t.maxChance;
 }
 
-/** True when a Pyth reading is fresh and tight enough to act on. */
-function priceUsable({ publishTime, price, conf }, tier, nowSecs = Date.now() / 1000) {
+/**
+ * True when a price reading is fresh and tight enough to act on. `asset` is an asset (its own
+ * maxConfidenceRatio wins over its tier's) or a tier name.
+ */
+function priceUsable({ publishTime, price, conf }, asset, nowSecs = Date.now() / 1000) {
   if (!(price > 0)) return { ok: false, reason: "no price" };
   const age = nowSecs - publishTime;
   if (age > MAX_PRICE_AGE_SECS) return { ok: false, reason: `price is ${Math.round(age)}s old` };
   const ratio = conf / price;
-  const max = LISTING.maxConfidenceRatio[tier];
+  const max = typeof asset === "object" ? (asset.maxConfidenceRatio ?? LISTING.maxConfidenceRatio[asset.tier]) : LISTING.maxConfidenceRatio[asset];
   if (ratio > max) return { ok: false, reason: `confidence band ${(ratio * 100).toFixed(2)}% is too wide` };
   return { ok: true };
 }

@@ -29,6 +29,11 @@ const ASSETS = [
     short: "GNOT",
     type: "crypto",
     tier: "B",
+    // GNOT's book can thin out: on 13 Dec the half-spread ran 0.95–1.86% (median 1.22%), so
+    // tier B's 0.5% limit stopped GNOT prices and new GNOT rounds. GNOT accepts up to 2.5%;
+    // the price log's limit for GNOT matches (25,000 ppm). Settlement averages the mid over a
+    // whole window, so a wide spread makes it less precise but doesn't bias it one way.
+    maxConfidenceRatio: 0.025,
     kraken: { pair: "GNOTUSD", mid: true },
     vol: { source: "realized", history: { kind: "kraken", pair: "GNOTUSD" }, fallback: 1.2 },
     coingecko: "gno-land",

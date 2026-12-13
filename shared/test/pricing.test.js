@@ -199,6 +199,12 @@ test("safeguards", () => {
   assert.equal(S.priceUsable({ price: 140, conf: 0.1, publishTime: now - 5 }, "A", now).ok, true);
   assert.equal(S.priceUsable({ price: 140, conf: 0.1, publishTime: now - 120 }, "A", now).ok, false);
   assert.equal(S.priceUsable({ price: 140, conf: 1, publishTime: now - 5 }, "A", now).ok, false);
+  // GNOT's own limit (2.5%) wins over tier B's 0.5%; other assets keep their tier's.
+  const gnot = S.getAsset("GNOT");
+  assert.equal(S.priceUsable({ price: 0.036, conf: 0.036 * 0.015, publishTime: now - 5 }, gnot, now).ok, true);
+  assert.equal(S.priceUsable({ price: 0.036, conf: 0.036 * 0.03, publishTime: now - 5 }, gnot, now).ok, false);
+  assert.equal(S.priceUsable({ price: 0.036, conf: 0.036 * 0.015, publishTime: now - 5 }, "B", now).ok, false);
+  assert.equal(S.priceUsable({ price: 140, conf: 1, publishTime: now - 5 }, S.getAsset("SOL"), now).ok, false);
   assert.equal(S.toBps(0.001), 100);
   assert.equal(S.toBps(0.5), 5000);
   assert.equal(S.toBps(0.999), 9900);

@@ -37,7 +37,7 @@ function deadlineFor(asset, kind, now) {
 async function priceAndVol(a, now) {
   const p = (await latestPrices([a]))[a.id];
   if (!p || p.error) return { error: p?.error || "no price" };
-  const usable = S.priceUsable(p, a.tier, now / 1000);
+  const usable = S.priceUsable(p, a, now / 1000);
   if (!usable.ok) return { error: usable.reason };
   const vol = await sigmaFor(a);
   return { p, vol, sigma: S.sigmaNow(a, vol.sigma, now) };

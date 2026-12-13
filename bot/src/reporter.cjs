@@ -53,7 +53,7 @@ async function reportTick(markets, log, nowMs = Date.now()) {
   for (const a of due) {
     const p = prices[a.id];
     if (!p || p.error) continue;
-    const ok = S.priceUsable(p, a.tier, nowS);
+    const ok = S.priceUsable(p, a, nowS);
     if (!ok.ok) continue;
     const pub = Math.floor(p.publishTime);
     if (pub <= (last.get(a.id)?.publishTime ?? 0)) continue; // the source hasn't moved on yet

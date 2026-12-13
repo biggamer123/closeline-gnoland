@@ -51,7 +51,7 @@ async function preview(assetId, markets, now = Date.now(), customMs = null) {
   const a = S.getAsset(assetId);
   const p = (await latestPrices([a]))[a.id];
   if (!p || p.error) throw new Error(`${a.short} has no usable price right now (${p?.error || "no price"})`);
-  const usable = S.priceUsable(p, a.tier, now / 1000);
+  const usable = S.priceUsable(p, a, now / 1000);
   if (!usable.ok) throw new Error(`${a.short} price isn't usable right now (${usable.reason})`);
   const vol = await sigmaFor(a);
   const sigma = S.sigmaNow(a, vol.sigma, now);

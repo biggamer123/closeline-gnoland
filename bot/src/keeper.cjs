@@ -73,7 +73,7 @@ async function keeperTick(openMarkets, log, nowMs = Date.now(), io = defaultIo) 
     if (hourSpend >= LIMITS.maxPerHourUsd || state.tries.filter((t) => t > hour).length >= LIMITS.maxTradesPerHour) break;
     const a = S.getAsset(m.asset);
     const p = prices[a.id];
-    if (!p || p.error || !S.priceUsable(p, a.tier, nowS).ok) continue;
+    if (!p || p.error || !S.priceUsable(p, a, nowS).ok) continue;
     // The market's own volatility, so the keeper aims at the same fair chance the realm checks.
     const sigma = m.sigmaBps > 0 ? m.sigmaBps / 10_000 : S.sigmaNow(a, await sigmaOf(a), nowMs);
     // Fair chance at the deadline; the window average makes the result a little less uncertain.
