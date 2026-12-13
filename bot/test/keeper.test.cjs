@@ -73,7 +73,7 @@ test("a wallet that can't pay for a trade pauses the keeper for 30 minutes", asy
   const io = fakeChain({ balance: FUNDS.tradeUgnot - 1 });
   assert.equal(await tick(io, log, NOW), 0);
   assert.deepEqual(io.bought, []);
-  assert.match(lines.join("\n"), /paused 30 min \(wallet has 2\.02 GNOT/);
+  assert.match(lines.join("\n"), new RegExp(`paused 30 min \\(wallet has ${((FUNDS.tradeUgnot - 1) / 1e6).toFixed(2)} GNOT`));
   await tick(io, log, NOW + 29 * 60e3);
   assert.equal(io.priceCalls, 1, "no work at all while paused");
   await tick(io, log, NOW + 31 * 60e3);

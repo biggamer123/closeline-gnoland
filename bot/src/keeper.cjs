@@ -22,10 +22,10 @@ const { call, REALM, explain, addressOf, balanceUgnot } = require("./gno.cjs");
 
 // Every keeper trade costs gas (about 0.025 GNOT), so it acts only on clear drifts, a few times an hour.
 const LIMITS = { driftPoints: 0.05, maxTradeUsd: 25, maxPerHourUsd: 150, maxTradesPerHour: 6, quietSecs: 600, minPrice: 0.02, maxPrice: 0.98 };
-const GAS_WANTED = 25_000_000;
+const MAX_GAS = 60_000_000; // a Buy is simulated first and sent with what it used plus 30%, up to this
 const MAX_DEPOSIT_UGNOT = 2_000_000; // a first trade in a market stores a position (about 0.5 GNOT)
 const FUNDS = {
-  tradeUgnot: MAX_DEPOSIT_UGNOT + GAS_WANTED / 1000, // the most one trade can cost
+  tradeUgnot: MAX_DEPOSIT_UGNOT + MAX_GAS / 1000, // the most one trade can cost
   reserveUgnot: 10_000_000, // below this, only GNOT pools are re-priced
   pauseMs: 30 * 60e3,
 };
@@ -35,7 +35,7 @@ const ONLY = new Set((process.env.KEEPER_ASSETS || "").split(",").map((s) => s.t
 const defaultIo = {
   latestPrices,
   balance: async () => balanceUgnot(await addressOf("keeper")),
-  buy: (args) => call("keeper", REALM, "Buy", args, { gasWanted: GAS_WANTED, maxDepositUgnot: MAX_DEPOSIT_UGNOT }),
+  buy: (args) => call("keeper", REALM, "Buy", args, { simulate: true, gasMargin: 1.3, maxGas: MAX_GAS, maxDepositUgnot: MAX_DEPOSIT_UGNOT }),
 };
 
 const state = { spent: [], tries: [], pausedUntil: 0 }; // spent: [{ t, usd }]; tries: every trade sent, failed or not
