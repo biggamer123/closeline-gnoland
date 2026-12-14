@@ -10,3 +10,8 @@ node_modules/
 gno/
 bot/
 scripts/
+
+# Local demo-video files (not part of the app)
+demo/
+.demo-tools/
+demo-video-script.md
