@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import * as amm from "@closeline/shared/amm";
 import type { Ticket } from "@/lib/markets";
-import { fetchQuote, quoteArgs, type CallResult } from "@/lib/burner";
+import { explainTx, fetchQuote, quoteArgs, type CallResult } from "@/lib/burner";
 import { BOT_URL, MAX_TRADE_USD } from "@/lib/pricing";
 
 type Style = "one" | "staircase";
@@ -144,7 +144,7 @@ export function ProtectPanel({
       }
       onNotice({ kind: "ok", text: `Added ${opened} protection level${opened === 1 ? "" : "s"}.` });
     } catch (e) {
-      onNotice({ kind: "err", text: `Added ${opened} level${opened === 1 ? "" : "s"}, then: ${e instanceof Error ? e.message : String(e)}` });
+      onNotice({ kind: "err", text: `Added ${opened} level${opened === 1 ? "" : "s"}, then: ${explainTx(e)}` });
     } finally {
       await reload();
       setAdding(false);
@@ -167,7 +167,7 @@ export function ProtectPanel({
       onNotice({ kind: "ok", text: `Protection bought in one transaction: ${legs.length} level${legs.length === 1 ? "" : "s"} for about $${totalCost.toFixed(2)}. It shows under Your tickets.`, tx: res.hash });
       await reload();
     } catch (e) {
-      onNotice({ kind: "err", text: e instanceof Error ? e.message.slice(0, 200) : String(e) });
+      onNotice({ kind: "err", text: explainTx(e) });
     } finally {
       setBusy(false);
     }

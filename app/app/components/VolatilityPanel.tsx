@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import * as amm from "@closeline/shared/amm";
 import type { Ticket } from "@/lib/markets";
-import { fetchQuote, quoteArgs, type CallResult } from "@/lib/burner";
+import { explainTx, fetchQuote, quoteArgs, type CallResult } from "@/lib/burner";
 import { latestPrices } from "@/lib/gno";
 import { MAX_TRADE_USD, bigMove, dayMove, staysCalm, typicalMove, volPeriod, volRule, yearsBetween } from "@/lib/pricing";
 import { AssetBadge } from "./AssetBadge";
@@ -113,7 +113,7 @@ export function VolatilityPanel({
       onNotice({ kind: "ok", text: `${style === "big" ? "Big move" : "Stays calm"} bought in one transaction: ${(plan.tickets / 1e6).toFixed(2)} tickets on each side for $${(plan.cost.total / 1e6).toFixed(2)}.`, tx: res.hash });
       await reload();
     } catch (e) {
-      onNotice({ kind: "err", text: e instanceof Error ? e.message.slice(0, 200) : String(e) });
+      onNotice({ kind: "err", text: explainTx(e) });
     } finally {
       setBusy(false);
     }

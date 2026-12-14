@@ -73,11 +73,19 @@ export interface CallResult {
 
 /** Explain a failed transaction in one line (realm panics carry "closeline: ..."). */
 export function explainTx(e: unknown): string {
-  const msg = e instanceof Error ? e.message : typeof e === "string" ? e : JSON.stringify(e);
+  // The Gno client puts the chain's reason in `log` and only a generic line in `message`
+  // ("unknown error: /abci.StringError"), so read both.
+  const log = e && typeof e === "object" && typeof (e as { log?: unknown }).log === "string" ? (e as { log: string }).log : "";
+  const head = e instanceof Error ? e.message : typeof e === "string" ? e : JSON.stringify(e);
+  const msg = `${head}\n${log}`;
   const m = /closeline: [^\n"\\]+|feed: [^\n"\\]+/.exec(msg);
   if (m) return m[0].replace(/^closeline: /, "");
   if (/insufficient funds|insufficient coins|InsufficientFunds/i.test(msg)) return "Not enough test GNOT for the fee. Wait a moment for a top-up and try again.";
-  return msg.split("\n")[0].slice(0, 200);
+  if (/out of gas|exceeds tx's gas wanted/i.test(msg)) return "The transaction ran out of gas. Please try again.";
+  // Otherwise the most useful line of the chain's log ("Data: …" in gnokey-style logs), if any.
+  const lines = log.split("\n").map((l) => l.trim()).filter((l) => l && !/^--=.*=--$/.test(l));
+  const data = lines.find((l) => l.startsWith("Data:"));
+  return (data ? data.replace(/^Data:\s*/, "") : lines[0] || head.split("\n")[0]).slice(0, 200);
 }
 
 const decodeReturn = (b64?: string | null) => {

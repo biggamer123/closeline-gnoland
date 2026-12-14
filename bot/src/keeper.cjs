@@ -23,7 +23,7 @@ const { call, REALM, explain, addressOf, balanceUgnot } = require("./gno.cjs");
 // Every keeper trade costs gas (about 0.025 GNOT), so it acts only on clear drifts, a few times an hour.
 const LIMITS = { driftPoints: 0.05, maxTradeUsd: 25, maxPerHourUsd: 150, maxTradesPerHour: 6, quietSecs: 600, minPrice: 0.02, maxPrice: 0.98 };
 const MAX_GAS = 60_000_000; // a Buy is simulated first and sent with what it used plus 30%, up to this
-const MAX_DEPOSIT_UGNOT = 2_000_000; // a first trade in a market stores a position (about 0.5 GNOT)
+const MAX_DEPOSIT_UGNOT = 1_000_000; // a first trade in a market stores a position (about 0.5 GNOT); a Buy needing more fails in simulation, for free
 const FUNDS = {
   tradeUgnot: MAX_DEPOSIT_UGNOT + MAX_GAS / 1000, // the most one trade can cost
   reserveUgnot: 10_000_000, // below this, only GNOT pools are re-priced
