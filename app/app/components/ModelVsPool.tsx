@@ -12,7 +12,7 @@ const pct = (p: number) => (p > 0.999 ? ">99.9%" : p < 0.001 ? "<0.1%" : `${(p *
 /**
  * The model's fair chance next to the pool's price. They are different things: the model is a
  * lognormal estimate from the live price and volatility; the pool price is what traders made it.
- * The keeper trades only when they are more than 3 points apart.
+ * The keeper trades only when they are more than 5 points apart.
  */
 export function ModelVsPool({ assetId, level, deadline, poolChance }: { assetId: string; level: number; deadline: number; poolChance: number }) {
   const [live, setLive] = useState<Live | null>(null);
@@ -56,7 +56,7 @@ export function ModelVsPool({ assetId, level, deadline, poolChance }: { assetId:
       </div>
       <p className="mt-1 text-xs text-muted">
         Model: {asset.short} at {live.price.toPrecision(6)} ({viaName(live.priceVia)}), {(live.sigma * 100).toFixed(0)}% yearly volatility ({live.sigmaSource}). The pool moves with
-        trades; the keeper trades back toward the model only when they are more than 3 points apart, and
+        trades; the keeper trades back toward the model only when they are more than 5 points apart, and
         never pushes a pool past 2% or 98%.
       </p>
     </div>
